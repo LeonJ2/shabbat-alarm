@@ -7,7 +7,7 @@ final class Drive: XCTestCase {
 
     @discardableResult func get(_ path: String) -> String {
         let s = DispatchSemaphore(value: 0); var r = ""
-        URLSession.shared.dataTask(with: URL(string: "http://localhost:8080/" + path.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)!)!) { d, _, _ in r = d.flatMap { String(data: $0, encoding: .utf8) } ?? ""; s.signal() }.resume()
+        URLSession.shared.dataTask(with: URL(string: "http://localhost:8080/" + (path.contains("%20") ? path : path.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)!))!) { d, _, _ in r = d.flatMap { String(data: $0, encoding: .utf8) } ?? ""; s.signal() }.resume()
         _ = s.wait(timeout: .now() + 10); return r
     }
     func say(_ s: String) { get("log?m=phone&e=" + s) }
@@ -51,7 +51,10 @@ final class Drive: XCTestCase {
             get("set?mode=\(mode)&ring=\(Int(ring))"); say("===== \(mode)")
             home(); nap(1); home(); nap(1.5)
             guard let i = icon() else { say("no icon"); XCTFail("no icon"); return }
-            i.tap(); nap(6); center(); let t0 = Date(); say("TAPPED"); nap(6)
+            i.tap(); var t0 = Date()
+            for _ in 0..<40 { if get("seen?m=\(mode)&e=page%20opened") == "yes" { break }; nap(0.5) }   // a slow machine: wait for the page
+            for n in 0..<8 { nap(1.5); center(); t0 = Date(); nap(1.5); if get("seen?m=\(mode)&e=ARM") == "yes" { say("TAPPED, try \(n + 1)"); break } }
+            nap(4)
             home(); say("HOME"); nap(5)
             let other = XCUIApplication(bundleIdentifier: "test.phone.Host"); other.activate(); say("OTHER APP open"); nap(5)
             if mode.contains("music") { other.buttons["Play music"].tap(); nap(4); say("other app says: " + other.staticTexts["state"].label) }

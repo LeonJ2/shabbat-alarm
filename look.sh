@@ -1,6 +1,6 @@
 #!/bin/bash
 # What the iPhone software in the simulator (and the Mac itself) says about apps that stay awake for sound.
-R=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; l=[r for r in json.load(sys.stdin)['runtimes'] if r['version'].startswith('18.6')]; print(l[0]['bundlePath'])"); O="$R/Contents/Resources/RuntimeRoot"; echo "ROOT $O"
+R=$(xcrun simctl list runtimes -j | python3 -c "import json,sys; l=[r for r in json.load(sys.stdin)['runtimes'] if r['version'].startswith('18.') and 'iOS' in r['name']]; print(sorted(l, key=lambda r: r['version'])[-1]['bundlePath'])"); O="$R/Contents/Resources/RuntimeRoot"; echo "ROOT $O"
 for base in "$O" ""; do
   P="$base/System/Library/LifecyclePolicy"; echo "=== POLICY $P"; find "$P" -type f 2>/dev/null | sed "s|$P/||" | tr '\n' ' '; echo
   for f in $(find "$P" -type f \( -iname "*webkit*" -o -iname "*com.apple.common*" -o -iname "*audio*" -o -iname "*media*" -o -iname "*webapp*" -o -iname "*safari*" \) 2>/dev/null); do echo "--- $f"; plutil -p "$f"; done

@@ -3,10 +3,10 @@ on:
   push:
     branches: [iphone-test]
 permissions: { contents: read }
-concurrency: { group: iphone, cancel-in-progress: true }
+concurrency: { group: "iphone-${{ github.sha }}", cancel-in-progress: false }
 jobs:
   look:
-    runs-on: macos-15
+    runs-on: macos-14
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -17,9 +17,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        modes: ["none,v7", "ambient,ambient-run", "loop,ambient-loop"]
+        modes: ["none,ambient"]
     steps:
       - uses: actions/checkout@v4
+      - run: bash look.sh
       - run: bash drive.sh "${{ matrix.modes }}"
       - if: always()
         uses: actions/upload-artifact@v4

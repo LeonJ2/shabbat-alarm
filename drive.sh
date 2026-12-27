@@ -21,5 +21,4 @@ t() { TEST_RUNNER_MODES="$MODES" TEST_RUNNER_RING="$RING" xcodebuild test-withou
 t testAdd; t testModes
 kill $(jobs -p) 2>/dev/null; sleep 1
 echo "=================== PHONE"; cut -c1-260 out/phone.txt
-echo "=================== SYSTEM"; wc -l out/system.txt
-grep -E "udible|playing audio|Media Playback|MediaPlayback|activate audio|setCategory|setting category|Interruption|interrupt|uspend|AudioOutputUnitStart|is started|MUSIC|_StartIO" out/system.txt | grep -v -i "prewarm" | cut -c1-330 | head -400
+echo "=================== WHAT THE PHONE DECIDED ABOUT THE WEB APP"; wc -l out/system.txt; python3 -I states.py out/system.txt
