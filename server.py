@@ -1,5 +1,27 @@
 import http.server, os, sys, threading, time, urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__)); cfg = {'mode': 'none', 'ring': '70'}; T0 = time.time(); out = open(sys.argv[1], 'a', buffering=1); lock = threading.Lock(); mark = [0]
+def real(mode, ring):          # the real page, with one test alarm `ring` seconds after the first tap, and with a diary
+    s = open(HERE + '/site/app/index.html').read()
+    def rep(a, b):
+        nonlocal s
+        assert s.count(a) == 1, a
+        s = s.replace(a, b)
+    rep("let trial = null; ", "let trial = null; document.addEventListener('click', () => { if (!window.__t) { window.__t = 1; trial = { id:'test', due:Date.now() + " + ring + "000, sound:'sunrise', len:30, trial:true }; } }, true); ")
+    if 'soft' in mode: rep('TIGHT = 20 * MIN', 'TIGHT = 0')          # wait like in a real night
+    rep("setTimeout(check, 4e3);\n", "setTimeout(check, 4e3);\n" + DIARY.replace('%MODE%', mode))
+    return s.replace('<script>', "<script>localStorage.setItem('shabbat-alarm-version', JSON.stringify({ v:10, at:Date.now() })); localStorage.setItem('shabbat-alarm', JSON.stringify({ way:0, alarms:[{ id:1, time:'08:00', days:[6], on:true, sound:'sunrise', len:30 }] }));</script>\n<script>", 1)
+DIARY = """
+{ const t0 = Date.now(), log = x => { fetch('/log?m=%MODE%&e=' + encodeURIComponent(((Date.now() - t0) / 1000).toFixed(1) + ' ' + x)).catch(() => {}); };
+  let key = '', n = 0, said = false, heard = null; const S = navigator.audioSession;
+  log('page opened standalone=' + navigator.standalone + ' ' + navigator.userAgent.replace(/.*OS (\\d+_\\d+).*/, 'iOS $1'));
+  for (const e of ['pause', 'playing', 'ended', 'error']) { live.addEventListener(e, () => log('live ' + e)); bell.addEventListener(e, () => log('spare ' + e)); }
+  setInterval(() => {
+    if (armed && !said) { said = true; log('ARM'); }
+    const k = [document.visibilityState, S ? S.type + '/' + S.state : 'no session', mode + (steady ? '' : ' starting'), taken ? 'TAKEN' : '', ring ? 'RINGING by ' + ring.plan.kind : '', live.paused ? 'live PAUSED' : 'live on', ctx ? ctx.state : '-', trouble].filter(Boolean).join(', ');
+    if (k !== key || ++n % 10 === 0) { key = k; n = 0; log('. ' + k + ' | ' + (ctx ? ctx.currentTime.toFixed(1) : '') + (ring ? ' rang for ' + sounded(ring).toFixed(1) : trial ? ' left ' + ((trial.due - Date.now()) / 1000).toFixed(1) : '')); }
+    if (store.result && heard !== store.result) { heard = store.result; log('RESULT ' + JSON.stringify(store.result)); }
+  }, 500); }
+"""
 class H(http.server.SimpleHTTPRequestHandler):
     protocol_version = 'HTTP/1.1'
     def log_message(self, *a): pass
@@ -15,6 +37,9 @@ class H(http.server.SimpleHTTPRequestHandler):
         if u.path == '/seen':
             with lock: hit = any(q.get('e', '') in l and l.split()[1] == q.get('m', '') for l in open(sys.argv[1]).read()[mark[0]:].splitlines() if len(l.split()) > 1)
             return self.send('yes' if hit else 'no')
+        if cfg['mode'].startswith('app'):
+            if u.path == '/': return self.send(real(cfg['mode'], cfg['ring']), 'text/html; charset=utf-8')
+            self.directory = HERE + '/site/app'; return super().do_GET()
         if u.path in ('/', '/lab.html'): return self.send(open(HERE + '/site/lab.html').read().replace('%MODE%', cfg['mode']).replace('%RING%', cfg['ring']), 'text/html; charset=utf-8')
         self.directory = HERE + '/site'; return super().do_GET()
 http.server.ThreadingHTTPServer(('', 8080), H).serve_forever()

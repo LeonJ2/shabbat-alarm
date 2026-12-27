@@ -59,7 +59,7 @@ final class Drive: XCTestCase {
             let other = XCUIApplication(bundleIdentifier: "test.phone.Host"); other.activate(); say("OTHER APP open"); nap(5)
             if mode.contains("music") { other.buttons["Play music"].tap(); nap(4); say("other app says: " + other.staticTexts["state"].label) }
             if !mode.contains("nolock") { lock() }
-            nap(max(1, ring + 22 - Date().timeIntervalSince(t0)))
+            nap(max(1, ring + (mode.hasPrefix("app") ? 42 : 22) - Date().timeIntervalSince(t0)))
             say("other app says: " + (other.staticTexts["state"].exists ? other.staticTexts["state"].label : "-"))
             home(); nap(1); home(); nap(2); board.swipeUp(); nap(1); home(); nap(1.5)
             if let j = icon() { j.tap(); say("OPENED AGAIN"); nap(6) }
