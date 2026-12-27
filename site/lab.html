@@ -1,0 +1,37 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><title>Shabbat Alarm</title><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Shabbat Alarm">
+<style>button{position:fixed;inset:0;width:100%;font:700 40px system-ui;background:#3b0c1d;color:#fff}</style><button id="go">GO %MODE%</button>
+<script>
+const MODE = '%MODE%', RING = %RING% * 1000, LEN = 12, has = s => MODE.split('-').includes(s), t0 = Date.now(); let due = 0, last = Date.now(), rang = '';
+const S = navigator.audioSession, L = [];
+const log = (k, x) => { const e = `${((Date.now() - t0) / 1000).toFixed(2)} ${k} ${x || ''}`; L.push(e); fetch('/log?m=' + MODE + '&e=' + encodeURIComponent(e)).catch(() => {}); };
+const type = t => { try { S.type = t; log('type', t); } catch (e) { log('type failed', e.message); } };
+const live = new Audio(); let ctx, out, an, loop, loopEl;
+const play = (el, n) => { const p = el.play(); p.then(() => log('play ok', n), e => log('play FAILED', n + ' ' + e.name + ' ' + e.message)); };
+const level = () => { if (!an) return ''; const d = new Float32Array(an.fftSize); an.getFloatTimeDomainData(d); return ' level ' + Math.max(...d.map(Math.abs)).toFixed(3); };
+const state = () => `${document.visibilityState} ${S ? S.type + '/' + S.state : 'no session'} live:${live.paused ? 'PAUSED' : 'on'} ${live.currentTime.toFixed(1)} rs${live.readyState}` + (ctx ? ` ctx:${ctx.state} ${ctx.currentTime.toFixed(2)}${level()}` : '') + (loopEl ? ` loop:${loopEl.paused ? 'PAUSED' : 'on'} ${loopEl.currentTime.toFixed(1)}` : '');
+function wav(sec, f) { const r = 22050, n = r * sec, v = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, s) => [...s].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0))); w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, r, true); v.setUint32(28, r * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true); for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, f ? Math.sin(i / r * f * 6.2832) * 12000 : 0, true); return URL.createObjectURL(new Blob([v.buffer], { type:'audio/wav' })); }
+function tone(at) { const o = ctx.createOscillator(), g = ctx.createGain(); g.gain.value = .3; o.frequency.value = 880; o.connect(g); g.connect(an); o.start(at); o.stop(at + LEN); o.onended = () => log('tone ended', state()); }
+function arm() {
+  due = Date.now() + RING; log('ARM', navigator.userAgent.replace(/.*OS (\d+_\d+).*/, 'iOS $1') + ' standalone=' + navigator.standalone);
+  if (has('none')) return;
+  type(has('ambient') ? 'ambient' : has('auto') ? 'auto' : 'playback');
+  ctx = new AudioContext(); an = ctx.createAnalyser(); ctx.onstatechange = () => log('ctx is', ctx.state);
+  if (has('direct')) an.connect(ctx.destination); else { out = ctx.createMediaStreamDestination(); an.connect(out); live.srcObject = out.stream; play(live, 'live'); }
+  if (has('loop')) { loopEl = new Audio(wav(4)); loopEl.loop = true; play(loopEl, 'loop'); }
+  setTimeout(() => { log('ready', state()); if (!has('direct') && !has('run')) ctx.suspend(); }, 2500);
+}
+for (const n of ['pause', 'playing', 'waiting', 'stalled', 'error', 'ended', 'emptied']) live.addEventListener(n, () => log('live ' + n));
+if (S) S.onstatechange = () => log('session is', S.state);
+document.addEventListener('visibilitychange', () => log('page is', document.visibilityState)); addEventListener('pagehide', () => log('pagehide'));
+document.getElementById('go').onclick = () => { if (!due) arm(); };
+setInterval(() => {
+  const now = Date.now(), gap = now - last; last = now; if (gap > 4000) log('SLEPT', (gap / 1000).toFixed(1) + ' s');
+  if (!due) return; const left = due - now;
+  if (!has('none') && !has('direct') && live.paused && !(rang === 'over')) { log('live was paused, play again'); play(live, 'again'); }
+  if (!has('none') && !rang && left < 8000) { rang = 'getting ready'; log('GET READY', state()); if (has('ambient') || has('auto')) { type('playback'); live.pause(); play(live, 'live as playback'); } ctx.resume().then(() => log('resume ok', state()), e => log('resume FAILED', e.message)); }
+  if (rang === 'getting ready' && left <= 0) { rang = 'ringing'; log('RING', state()); tone(ctx.currentTime + .02); }
+  if (rang === 'ringing' && left < -LEN * 1000 - 500) { rang = 'over'; log('OVER', state()); live.pause(); ctx.suspend(); if (S) type('auto'); }
+}, 500);
+setInterval(() => { if (due) log('.', state()); }, 2000);
+log('page opened', 'standalone=' + navigator.standalone);
+</script></html>

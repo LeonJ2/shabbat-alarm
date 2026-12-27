@@ -1,0 +1,21 @@
+name: Phone
+options: { bundleIdPrefix: test.phone, createIntermediateGroups: true }
+settings: { base: { CODE_SIGNING_ALLOWED: NO, SWIFT_VERSION: "5.0", GENERATE_INFOPLIST_FILE: YES, INFOPLIST_KEY_UILaunchScreen_Generation: YES } }
+targets:
+  Host:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [Host]
+    settings: { base: { PRODUCT_BUNDLE_IDENTIFIER: test.phone.Host, INFOPLIST_KEY_UIBackgroundModes: audio } }
+  Drive:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [Drive]
+    dependencies: [{ target: Host }]
+    settings: { base: { TEST_TARGET_NAME: Host, PRODUCT_BUNDLE_IDENTIFIER: test.phone.Drive } }
+schemes:
+  Drive:
+    build: { targets: { Host: all, Drive: [test] } }
+    test: { targets: [Drive], gatherCoverageData: false }
