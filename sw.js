@@ -1,12 +1,33 @@
-// Works offline. Raise V whenever a file changes.
-const V = 'shabbat-alarm-1';
-const S = ['sunrise', 'chimes', 'harp', 'bright', 'classic'];
-const FILES = ['./', 'app.css', 'app.js', 'manifest.webmanifest', 'icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png',
-  ...S.map(s => `sounds/${s}.mp3`), ...S.map(s => `sounds/${s}-30.mp3`)];
-self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
-self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x.startsWith('shabbat-alarm-') && x !== V).map(x => caches.delete(x)))).then(() => self.clients.claim())));
+// Pages come from the network when online, so a new upload reaches every phone by itself; offline uses the saved copy.
+// Raise V with every upload (an open app notices it). Raise M only when sounds or icons change.
+const V = 'shabbat-alarm-app-3', M = 'shabbat-alarm-media-1';
+const APP = ['./', 'app.css', 'app.js', 'manifest.webmanifest'];
+const MEDIA = ['icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', ...['sunrise', 'chimes', 'harp', 'bright', 'classic'].map(s => `sounds/${s}.mp3`)];
+const fresh = u => new Request(u, { cache: 'no-cache' });
+self.addEventListener('install', e => e.waitUntil((async () => {
+  await (await caches.open(V)).addAll(APP.map(fresh));
+  const m = await caches.open(M);
+  await Promise.all(MEDIA.map(async f => { if (!await m.match(f)) await m.add(fresh(f)); }));
+  await self.skipWaiting();
+})()));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  const keys = await caches.keys(), first = keys.includes('shabbat-alarm-1');
+  await Promise.all(keys.filter(k => k.startsWith('shabbat-alarm-') && k !== V && k !== M).map(k => caches.delete(k)));
+  await self.clients.claim();
+  // The first release could not reload itself, so do it for it, once.
+  if (first) for (const c of await self.clients.matchAll({ type: 'window' })) c.navigate(c.url).catch(() => {});
+})()));
 self.addEventListener('fetch', e => {
-  const r = e.request;
-  if (r.method !== 'GET' || r.headers.has('range') || new URL(r.url).origin !== location.origin) return;
-  e.respondWith(caches.open(V).then(c => c.match(r.mode === 'navigate' ? './' : r)).then(m => m || fetch(r)));
+  const r = e.request, u = new URL(r.url);
+  if (r.method !== 'GET' || r.headers.has('range') || u.origin !== location.origin) return;
+  const name = u.pathname.slice(new URL(self.registration.scope).pathname.length);
+  if (MEDIA.includes(name)) return e.respondWith(caches.open(M).then(c => c.match(name)).then(m => m || fetch(r)));
+  const key = r.mode === 'navigate' ? './' : name;
+  if (!APP.includes(key)) return;
+  e.respondWith((async () => {
+    const c = await caches.open(V), net = fetch(fresh(u.origin + u.pathname)).then(x => { if (!x.ok) throw 0; return x; });
+    net.then(x => c.put(key, x.clone())).catch(() => {});
+    const slow = new Promise((_, no) => setTimeout(no, 3000));
+    try { return (await Promise.race([net, slow])).clone(); } catch { return await c.match(key) || net; }
+  })());
 });

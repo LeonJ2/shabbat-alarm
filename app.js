@@ -5,31 +5,48 @@
    0–1.5 s quiet · 1.5–31.5 s alarm · 31.5–180 s quiet.
    While waiting, the track keeps playing its quiet part, which also keeps the app alive when the
    screen locks. To ring, it jumps to the start. The 30 s limit is in the audio, not in a timer. */
-const HEAD = 1.5, END = 31.5, IDLE = 36, LAST = 172, LATE = 90e3;
+const HEAD = 1.5, END = 31.5, IDLE = 36, LAST = 172, LATE = 90e3, KEY = 'shabbat-alarm';
 const SOUNDS = [['sunrise','Sunrise'],['chimes','Chimes'],['harp','Harp'],['bright','Bright'],['classic','Classic']];
+const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const $ = id => document.getElementById(id);
 const framed = (() => { try { return self !== top; } catch { return true; } })();
 const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 
-const store = { time:'08:00', sound:'sunrise', on:false };
-try { Object.assign(store, JSON.parse(localStorage.getItem('shabbat-alarm') || '{}')); } catch {}
-if (!/^\d\d:\d\d$/.test(store.time)) store.time = '08:00';
+/* ---------- saved data: alarms = [{ id, time:'08:00', days:[6], on, at }]; no days = once, at = when ---------- */
+const valid = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+let store = {};
+try { store = JSON.parse(localStorage.getItem(KEY)) || {}; } catch {}
+if (!Array.isArray(store.alarms)) {                   // earlier version: one Saturday time
+  store = { sound:store.sound, alarms:[{ id:1, time:valid(store.time) ? store.time : '08:00', days:[6], on:!!store.on }] };
+}
+store.alarms = store.alarms.filter(a => a && valid(a.time) && Array.isArray(a.days));
 if (!SOUNDS.some(s => s[0] === store.sound)) store.sound = 'sunrise';
-const save = () => { try { localStorage.setItem('shabbat-alarm', JSON.stringify(store)); } catch {} };
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
 
 const audio = new Audio();
 audio.preload = 'auto';
 let mode = 'off';            // off | wait | ring | preview
-let testing = false;         // a one-minute trial, any day of the week
-let target = null, blocked = false, touched = Date.now(), lock = null, stream = 0;
+let testing = false;         // a one-minute trial
+let target = null, blocked = false, touched = Date.now(), lock = null, stream = 0, began = 0, update = false;
 
 /* ---------- time ---------- */
-function nextRing(from = new Date()) {
-  const [h, m] = store.time.split(':').map(Number);
-  const at = add => new Date(from.getFullYear(), from.getMonth(), from.getDate() + add, h, m);
-  const d = at((6 - from.getDay() + 7) % 7);
-  return d > from ? d : at((6 - from.getDay() + 7) % 7 + 7);
+function upcoming(time, days, from = new Date()) {
+  const [h, m] = time.split(':').map(Number);
+  for (let i = 0; i < 9; i++) {
+    const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i, h, m);
+    if (d > from && (!days.length || days.includes(d.getDay()))) return +d;
+  }
 }
+const nextOf = a => a.days.length ? upcoming(a.time, a.days) : a.at;
+function switchOn(a, on) { a.on = on; if (on && !a.days.length) a.at = upcoming(a.time, []); else delete a.at; }
+function next() {
+  const now = Date.now(); let changed = false;
+  for (const a of store.alarms) if (a.on && !a.days.length && !(a.at > now)) { a.on = false; delete a.at; changed = true; }
+  if (changed) save();
+  const all = store.alarms.filter(a => a.on).map(nextOf);
+  return all.length ? Math.min(...all) : null;
+}
+const anyOn = () => store.alarms.some(a => a.on);
 function clock(el, date) {
   const parts = new Intl.DateTimeFormat(undefined, { hour:'numeric', minute:'2-digit' }).formatToParts(date);
   const half = parts.find(p => p.type === 'dayPeriod');
@@ -40,12 +57,21 @@ function clock(el, date) {
   if (half) { const i = document.createElement('i'); i.textContent = half.value; el.append(i); }
   return key;
 }
+const dateOf = time => { const [h, m] = time.split(':').map(Number); return new Date(2026, 0, 3, h, m); };
+const say = d => clock(document.createElement('span'), d);
 function away(ms) {
   const min = Math.max(1, Math.ceil(ms / 6e4)), d = Math.floor(min / 1440), h = Math.floor(min % 1440 / 60), m = min % 60;
   const n = (v, w) => v + ' ' + w + (v === 1 ? '' : 's');
   if (d) return n(d, 'day') + (h ? ' ' + n(h, 'hour') : '');
   if (h) return n(h, 'hour') + (m ? ' ' + m + ' min' : '');
   return m + ' min';
+}
+function repeat(days) {
+  const s = [...days].sort().join('');
+  if (!s) return 'Once';
+  if (s === '0123456') return 'Every day';
+  if (s === '12345') return 'Weekdays';
+  return days.length === 1 ? 'Every ' + DAYS[days[0]] : [...days].sort().map(d => DAYS[d].slice(0, 3)).join(', ');
 }
 
 /* ---------- audio ---------- */
@@ -63,70 +89,70 @@ function use(s) {
   audio.src = urls[s] || file(s);
 }
 function seek(t) { try { audio.currentTime = t; } catch {} }
+function media0() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} }
 function play() {
   const run = ++stream;
   return audio.play().then(() => { if (run === stream) { blocked = false; draw(); } })
     .catch(e => { if (run === stream && e.name !== 'AbortError') { blocked = true; draw(); } });
 }
-const ringing = () => audio.currentTime < END;
 
-function arm() { store.on = true; save(); testing = false; wait(nextRing()); }
-function test() {
-  if (testing) { testing = false; return quiet(); }
-  const at = new Date(Date.now() + 6e4), real = store.on ? nextRing() : null;
-  if (real && real <= at) return;                     // the real alarm is about to ring anyway
-  testing = true; wait(at);
-}
-function wait(at) {
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
-  target = at; mode = 'wait'; blocked = false; touched = Date.now();
-  use(store.sound); seek(IDLE); play(); media(); awake(); draw();
-}
-function disarm() {
-  store.on = false; save(); testing = false;
-  mode = 'off'; target = null; blocked = false; stream++;
-  audio.pause(); sleep(); media(); draw();
-}
-let began = 0;
-function ring() { mode = 'ring'; began = Date.now(); seek(0); play(); media(); draw(); }
-function quiet() {                                   // after ringing or a preview
-  if (mode === 'ring') testing = false;
-  if (store.on || testing) { if (!testing) target = nextRing(); mode = 'wait'; seek(IDLE); if (audio.paused) play(); }
-  else { mode = 'off'; target = null; blocked = false; stream++; audio.pause(); sleep(); }
+function wait(at) {                                   // call from a tap: iPhones need one before sound may start
+  media0(); target = at; blocked = false; touched = Date.now();
+  if (mode !== 'wait' || audio.paused) { mode = 'wait'; use(store.sound); seek(IDLE); play(); awake(); }
   media(); draw();
 }
+function halt() { mode = 'off'; target = null; blocked = false; stream++; audio.pause(); sleep(); media(); draw(); refresh(); }
+/* Bring the player in line with the switches. */
+function sync() {
+  save();
+  if (testing || mode === 'ring' || mode === 'preview') return draw();
+  const at = next();
+  at ? wait(at) : halt();
+}
+function test() {
+  if (testing) { testing = false; return settle(); }
+  const at = Date.now() + 6e4, real = next();
+  if (real && real <= at) return;                     // a real alarm is about to ring anyway
+  testing = true; wait(at);
+}
+function ring() { mode = 'ring'; began = Date.now(); seek(0); play(); media(); draw(); }
+function settle() {                                   // after ringing, a preview or a test
+  if (mode === 'ring') testing = false;
+  if (!testing) target = next();
+  if (!target) return halt();
+  mode = 'wait'; seek(IDLE); if (audio.paused) play(); awake(); media(); draw();
+}
 function preview(s) {
-  if (mode === 'preview' && audio.dataset.s === s && s === store.sound) return quiet();
-  try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {}
-  store.sound = s; save();
+  if (mode === 'preview' && s === store.sound) return settle();
+  media0(); store.sound = s; save();
   mode = 'preview'; began = Date.now(); use(s); seek(HEAD - .1); play(); draw();
 }
 
 function tick() {
   const now = Date.now();
   if (target && now >= target && mode !== 'ring') {
-    if (now - target < LATE) ring(); else { testing = false; quiet(); }   // never ring late
+    if (now - target < LATE) ring(); else { testing = false; settle(); }   // never ring late
   }
   if (mode === 'ring' || mode === 'preview') {
-    if (!audio.seeking && audio.currentTime >= END && now - began > 1000 || now - began > 33e3) quiet();
+    if (!audio.seeking && audio.currentTime >= END && now - began > 1000 || now - began > 33e3) settle();
   } else if (mode === 'wait') {
     if (audio.paused) { if (!blocked || now % 5000 < 300) play(); }
-    else if (!audio.seeking && audio.readyState && (ringing() || audio.currentTime > LAST)) seek(IDLE);
+    else if (!audio.seeking && audio.readyState && (audio.currentTime < END || audio.currentTime > LAST)) seek(IDLE);
   }
   draw();
 }
 setInterval(tick, 250);
 audio.addEventListener('timeupdate', tick);           // keeps running when timers slow down
-audio.addEventListener('ended', () => { if (mode === 'wait') { seek(IDLE); play(); } else if (mode !== 'off') quiet(); });
+audio.addEventListener('ended', () => { if (mode === 'wait') { seek(IDLE); play(); } else if (mode !== 'off') settle(); });
 audio.addEventListener('pause', () => { if (mode === 'wait' && !audio.ended) setTimeout(() => mode === 'wait' && audio.paused && play(), 400); });
 
 function media() {                                    // lock screen
   const ms = navigator.mediaSession; if (!ms) return;
   try {
-    ms.metadata = mode === 'off' ? null : new MediaMetadata({ title:'Saturday ' + clock($('time'), pickDate()), artist:'Shabbat Alarm',
+    ms.metadata = mode === 'off' ? null : new MediaMetadata({ title:target ? 'Next ' + say(target) : 'Alarm', artist:'Shabbat Alarm',
       artwork:[{ src:new URL('icons/icon-512.png', location.href).href, sizes:'512x512', type:'image/png' }] });
     ms.setActionHandler('play', () => mode !== 'off' && play());
-    ms.setActionHandler('pause', () => { if (mode === 'ring' || mode === 'preview') quiet(); else if (mode === 'wait') play(); });
+    ms.setActionHandler('pause', () => { if (mode === 'ring' || mode === 'preview') settle(); else if (mode === 'wait') play(); });
   } catch {}
 }
 
@@ -136,76 +162,126 @@ async function awake() {
     lock.addEventListener('release', () => lock = null); if (mode === 'off') sleep(); } } catch {}
 }
 function sleep() { try { lock && lock.release(); } catch {} lock = null; }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { touched = Date.now(); if (mode !== 'off') { awake(); if (audio.paused) play(); } tick(); } });
 
-const pickDate = () => { const [h, m] = store.time.split(':').map(Number); return new Date(2026, 0, 3, h, m); };
 const put = (id, t) => { if ($(id).textContent !== t) $(id).textContent = t; };
 function draw() {
-  const live = store.on && mode !== 'off' && !blocked, trial = testing && !blocked;
-  document.body.className = live ? 'on' : 'off';
-  const t = clock($('time'), pickDate());
+  const live = mode !== 'off' && !blocked, on = anyOn(), trial = testing && !blocked;
+  for (const li of $('alarms').children) {
+    const a = store.alarms.find(x => x.id === +li.dataset.id); if (!a) continue;
+    clock(li.querySelector('.t'), dateOf(a.time));
+    const w = li.querySelector('.when'), text = repeat(a.days) + (a.on && live ? ' · in ' + away(nextOf(a) - Date.now()) : '');
+    if (w.textContent !== text) w.textContent = text;
+    li.className = a.on ? '' : 'no'; li.querySelector('.switch').setAttribute('aria-checked', a.on);
+  }
+  $('empty').hidden = store.alarms.length > 0;
+  $('start').hidden = !on || live;
+  put('status', trial && target ? 'Test in ' + Math.max(0, Math.ceil((target - Date.now()) / 1000)) + ' sec' : on && live ? 'Alarms are running' : '');
+  put('note', trial ? 'Set to silent, volume up, lock the phone.' : on && live ? 'Plug in, volume up, leave this open.'
+    : !installed && !framed && /iP(hone|ad|od)/.test(navigator.userAgent) ? 'Tap Share, then Add to Home Screen.' : '');
   put('testState', testing ? 'Cancel' : 'Rings in 1 min');
-  put('status', trial && target ? 'Test in ' + Math.max(0, Math.ceil((target - Date.now()) / 1000)) + ' sec' : live && target ? 'Rings in ' + away(target - Date.now()) : store.on ? 'Not running' : 'Off');
-  put('power', live ? 'On' : 'Turn on');
-  $('power').setAttribute('aria-pressed', live);
   put('soundName', SOUNDS.find(s => s[0] === store.sound)[1]);
-  put('autoTime', t);
-  put('note', trial ? 'Set to silent, volume up, lock the phone.' : live ? 'Plug in, volume up, leave this open.' : !installed && !framed && /iP(hone|ad|od)/.test(navigator.userAgent) ? 'Tap Share, then Add to Home Screen.' : '');
   for (const b of $('list').children) b.setAttribute('aria-checked', b.dataset.s === store.sound);
   $('ring').hidden = mode !== 'ring';
   if (mode === 'ring') clock($('ringTime'), new Date());
-  const night = live && !testing && mode === 'wait' && Date.now() - touched > 20e3 && !document.querySelector('dialog[open]');
+  const night = live && !testing && mode === 'wait' && Date.now() - touched > 30e3 && !document.querySelector('dialog[open]');
   $('night').hidden = !night;
   if (night) {
-    const d = new Date(), k = d.getMinutes(); clock($('nightTime'), d); put('nightAlarm', 'Alarm ' + t);
+    const d = new Date(), k = d.getMinutes(); clock($('nightTime'), d); put('nightAlarm', 'Next ' + say(target));
     $('night').firstElementChild.style.transform = `translate(${k % 5 * 6 - 12}px,${k % 7 * 14 - 42}px)`;   // protects the display
   }
 }
+function list() {
+  store.alarms.sort((a, b) => a.time < b.time ? -1 : a.time > b.time ? 1 : a.id - b.id);
+  $('alarms').innerHTML = store.alarms.map(a => `<li data-id="${+a.id}"><button class="open" type="button" aria-label="Edit alarm"><span class="t"></span><span class="when"></span></button><button class="switch" type="button" role="switch" aria-label="Alarm on"></button></li>`).join('');
+}
 
-/* ---------- controls ---------- */
+/* ---------- edit an alarm ---------- */
+let draft = null;
+$('days').innerHTML = DAYS.map((d, i) => `<button type="button" data-d="${i}" aria-label="${d}">${d.slice(0, 2)}</button>`).join('');
+function form() {
+  clock($('time'), dateOf(draft.time));
+  for (const b of $('days').children) b.setAttribute('aria-pressed', draft.days.includes(+b.dataset.d));
+  put('daysText', repeat(draft.days));
+}
+function edit(a) {
+  draft = a ? { ...a, days:[...a.days] } : { id:0, time:'08:00', days:[6] };
+  put('eh', a ? 'Edit alarm' : 'New alarm'); $('remove').hidden = !a;
+  $('remove').className = ''; put('remove', 'Delete alarm');
+  $('pick').value = draft.time; form(); $('edit').showModal();
+}
+$('add').addEventListener('click', () => edit());
+$('alarms').addEventListener('click', e => {
+  const li = e.target.closest('li'); if (!li) return;
+  const a = store.alarms.find(x => x.id === +li.dataset.id);
+  if (e.target.closest('.switch')) { switchOn(a, !a.on); sync(); } else edit(a);
+});
+$('pick').addEventListener('click', () => { try { $('pick').showPicker(); } catch {} });
+$('pick').addEventListener('input', () => { const v = $('pick').value.slice(0, 5); if (valid(v)) { draft.time = v; form(); } });
+$('days').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = +b.dataset.d; draft.days = draft.days.includes(d) ? draft.days.filter(x => x !== d) : [...draft.days, d].sort(); form();
+});
+$('cancel').addEventListener('click', () => $('edit').close());
+$('saveAlarm').addEventListener('click', () => {
+  if (!draft.id) draft.id = Math.max(0, ...store.alarms.map(a => a.id)) + 1;
+  switchOn(draft, true);                              // saving switches it on, like the iPhone clock
+  store.alarms = [...store.alarms.filter(a => a.id !== draft.id), draft];
+  $('edit').close(); list(); sync();
+});
+$('remove').addEventListener('click', () => {
+  if (!$('remove').className) { $('remove').className = 'sure'; put('remove', 'Tap again to delete'); return; }
+  store.alarms = store.alarms.filter(a => a.id !== draft.id); $('edit').close(); list(); sync();
+});
+
+/* ---------- other controls ---------- */
 $('list').innerHTML = SOUNDS.map(([id, name]) => `<button type="button" role="radio" data-s="${id}">${name}<svg viewBox="0 0 24 24" fill="none" stroke="#ff8d7a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg></button>`).join('');
 $('list').addEventListener('click', e => { const b = e.target.closest('button'); if (b) preview(b.dataset.s); });
-$('power').addEventListener('click', () => document.body.className === 'on' ? disarm() : arm());
-$('stop').addEventListener('click', quiet);
+$('start').addEventListener('click', sync);
+$('stop').addEventListener('click', settle);
 $('test').addEventListener('click', test);
-$('pick').value = store.time;
-$('pick').addEventListener('click', () => { try { $('pick').showPicker(); } catch {} });
-$('pick').addEventListener('input', () => {
-  if (!$('pick').value) { $('pick').value = store.time; return; }
-  store.time = $('pick').value.slice(0, 5); save();
-  if (store.on && !testing) target = nextRing();
-  media(); draw();
-});
 for (const [b, d] of [['openSounds','sounds'],['openAuto','auto']]) $(b).addEventListener('click', () => $(d).showModal());
 for (const d of document.querySelectorAll('dialog')) {
   d.addEventListener('click', e => { if (e.target === d && e.offsetY < 0 || e.target.className === 'done') d.close(); });
-  d.addEventListener('close', () => { touched = Date.now(); if (mode === 'preview') quiet(); });
+  d.addEventListener('close', () => { touched = Date.now(); if (mode === 'preview') settle(); });
 }
-/* Reopened while set: iPhones need one touch before sound may start, so any touch will do. */
+/* Reopened with alarms on: any touch starts them. The switches do their own starting. */
 document.addEventListener('click', e => {
   touched = Date.now();
-  if (store.on && (mode === 'off' || blocked) && !e.target.closest('#power,#list,#stop,#clock')) arm();
+  if (anyOn() && (mode === 'off' || blocked) && !e.target.closest('.switch,#start,#list,#saveAlarm,#remove,#stop')) sync();
 }, true);
 document.addEventListener('pointerdown', () => { touched = Date.now(); }, true);
 
 let clip = null;
-const clipName = () => 'Shabbat Alarm.mp3';
 $('openAuto').hidden = framed;
 $('openAuto').addEventListener('click', async () => {
   clip = null;
-  try { const r = await fetch('sounds/' + store.sound + '-30.mp3'); if (r.ok) clip = new File([await r.blob()], clipName(), { type:'audio/mpeg' }); } catch {}
+  try { const r = await fetch('sounds/' + store.sound + '-30.mp3'); if (r.ok) clip = new File([await r.blob()], 'Shabbat Alarm.mp3', { type:'audio/mpeg' }); } catch {}
 });
 $('save').addEventListener('click', async () => {
   try { if (clip && navigator.canShare && navigator.canShare({ files:[clip] })) return await navigator.share({ files:[clip] }); }
   catch (e) { if (e.name === 'AbortError') return; }
   const a = document.createElement('a');
-  a.href = clip ? URL.createObjectURL(clip) : 'sounds/' + store.sound + '-30.mp3'; a.download = clipName(); a.click();
+  a.href = clip ? URL.createObjectURL(clip) : 'sounds/' + store.sound + '-30.mp3'; a.download = 'Shabbat Alarm.mp3'; a.click();
+});
+
+/* ---------- updates: load a new version by itself, but never while alarms run or a sheet is open ---------- */
+function refresh() { if (update && mode === 'off' && !document.querySelector('dialog[open]')) location.reload(); }
+let worker = null;
+if (!framed && 'serviceWorker' in navigator) {
+  const had = navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had) { update = true; refresh(); } });
+  navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).then(r => worker = r).catch(() => {});
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  touched = Date.now(); worker && worker.update().catch(() => {});
+  if (mode !== 'off') { awake(); if (audio.paused) play(); }
+  tick(); refresh();
 });
 
 /* ---------- start ---------- */
-draw();
+next(); save(); list(); draw();
 use(store.sound);
 load(store.sound).then(u => { if (mode === 'off') { audio.src = u; audio.dataset.s = store.sound; } }).catch(() => {})
   .then(() => Promise.allSettled(SOUNDS.map(s => load(s[0]))));
-if (!framed && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
 }
