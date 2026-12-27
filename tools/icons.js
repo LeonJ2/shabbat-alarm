@@ -1,0 +1,2 @@
+const {chromium}=require('playwright'),fs=require('fs'),p=__dirname+'/../icons/';
+(async()=>{const b=await chromium.launch(),s=fs.readFileSync(p+'icon.svg','utf8');for(const n of[180,192,512]){const g=await b.newPage({viewport:{width:n,height:n}});await g.setContent(`<style>*{margin:0}svg{display:block;width:${n}px;height:${n}px}</style>`+s);await g.screenshot({path:p+`icon-${n}.png`})}await b.close()})()

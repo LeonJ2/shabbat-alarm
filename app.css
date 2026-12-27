@@ -1,0 +1,57 @@
+:root{color-scheme:dark;--bg:#3b0c1d;--deep:#2b0814;--row:#511629;--ink:#fff3ee;--soft:#e3b3b4;--hot:#ff8d7a;--hotink:#3b0c1d}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--bg)}
+body{color:var(--ink);font:17px/1.4 ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+p{margin:0}
+
+main{height:100%;max-width:440px;margin:auto;display:flex;flex-direction:column;align-items:center;overflow-y:auto;
+  padding:max(28px,env(safe-area-inset-top)) 22px max(18px,env(safe-area-inset-bottom))}
+#day{margin-top:auto;font-size:24px;font-weight:600;color:var(--soft)}
+#clock{position:relative;display:block;cursor:pointer;border-radius:24px;padding:0 10px}
+#time,#nightTime,#ringTime{display:block;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1.1}
+#time{font-size:min(27vw,118px)}
+#time i,#nightTime i,#ringTime i{font-style:normal;font-size:.3em;letter-spacing:0;margin-left:.2em}
+#pick{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;border:0}
+#clock:focus-within{outline:3px solid var(--ink)}
+#clock:focus-within:not(:has(:focus-visible)){outline:0}
+#status{min-height:1.4em;color:var(--soft)}
+#power{width:100%;margin:36px 0 auto;height:76px;flex:none;border-radius:38px;font-size:24px;font-weight:700;background:var(--row);transition:background .2s,color .2s}
+.on #power{background:var(--hot);color:var(--hotink)}
+.off #power{background:var(--ink);color:var(--hotink)}
+#rows{width:100%;margin-top:28px;border-radius:22px;background:var(--row);overflow:hidden;flex:none}
+#rows button{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:58px;padding:0 20px;text-align:left}
+#rows button+button{border-top:1px solid var(--bg)}
+#rows button:focus-visible{outline-offset:-4px;border-radius:22px}
+#rows b{font-weight:500;color:var(--soft);white-space:nowrap}
+#note{margin-top:16px;min-height:2.8em;font-size:15px;text-align:center;color:var(--soft);text-wrap:balance}
+
+dialog{position:fixed;inset:auto 0 0;width:100%;max-width:480px;max-height:88%;margin:0 auto;border:0;border-radius:28px 28px 0 0;overflow-y:auto;
+  color:var(--ink);background:var(--row);padding:18px 22px max(24px,env(safe-area-inset-bottom))}
+dialog::backdrop{background:#1a040ccc}
+dialog[open]{animation:up .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(100%)}}
+header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+h2{margin:0;font-size:22px}
+.done{font-weight:700;color:var(--hot);padding:0 4px}
+#list button{width:100%;min-height:60px;display:flex;align-items:center;justify-content:space-between;font-size:19px;text-align:left;border-bottom:1px solid var(--bg);padding:0 4px}
+#list button:last-child{border:0}
+#list svg{width:24px;height:24px;visibility:hidden}
+#list [aria-checked=true]{font-weight:700}
+#list [aria-checked=true] svg{visibility:visible}
+#auto p{color:var(--soft)}
+ol{margin:14px 0;padding:0 0 0 24px}
+li{padding:7px 0 7px 6px}
+li::marker{color:var(--hot);font-weight:700}
+#save{display:block;margin-top:8px;padding:0 22px;border-radius:22px;background:var(--hot);color:var(--hotink);font-weight:700}
+
+#night{position:fixed;inset:0;z-index:5;background:#000;color:#8a4a50;display:grid;place-items:center;text-align:center;cursor:pointer}
+#nightTime{font-size:min(24vw,130px)}
+#night small{font-size:17px}
+#ring{position:fixed;inset:0;z-index:9;background:var(--hot);color:var(--hotink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:48px}
+#ringTime{font-size:min(27vw,130px)}
+#stop{width:min(80vw,340px);height:76px;border-radius:38px;background:var(--hotink);color:var(--ink);font-size:24px;font-weight:700}
+@media(max-height:620px){#power{height:60px;margin-top:16px}#time{font-size:72px}#rows{margin-top:14px}#rows button{min-height:48px}#note{margin-top:10px;min-height:1.4em}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}

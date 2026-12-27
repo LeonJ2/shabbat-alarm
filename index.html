@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shabbat Alarm</title>
+<meta name="claude:search" content="Shabbat Alarm is a simple alarm clock for iPhone that rings every Saturday and stops by itself after 30 seconds. Set the time once, pick one of five sounds and turn it on. Deep wine-red screen with one large clock time and one big button. Also called a Shabbos alarm or Shabbos clock.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3b0c1d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Shabbat Alarm">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<main id="home">
+  <p id="day">Saturday</p>
+  <label id="clock"><span id="time"></span><input id="pick" type="time" aria-label="Alarm time"></label>
+  <p id="status" role="status"></p>
+  <button id="power" type="button"></button>
+  <div id="rows">
+    <button id="openSounds" type="button"><span>Sound</span><b id="soundName"></b></button>
+    <button id="test" type="button"><span>Test</span><b id="testState"></b></button>
+    <button id="openAuto" type="button"><span>Every week</span><b>Set up</b></button>
+  </div>
+  <p id="note"></p>
+</main>
+
+<dialog id="sounds" aria-labelledby="sh">
+  <header><h2 id="sh">Sound</h2><button class="done" type="button">Done</button></header>
+  <div id="list" role="radiogroup" aria-labelledby="sh"></div>
+</dialog>
+
+<dialog id="auto" aria-labelledby="ah">
+  <header><h2 id="ah">Every week</h2><button class="done" type="button">Done</button></header>
+  <p>Set it up once. It rings with this app closed.</p>
+  <ol>
+    <li>Save the sound to Files, in On My iPhone.<button id="save" type="button">Save sound</button></li>
+    <li>Open <b>Shortcuts</b>. Tap <b>Automation</b>, <b>+</b>, <b>Time of Day</b>.</li>
+    <li>Choose <b id="autoTime"></b>, <b>Weekly</b>, only <b>Saturday</b>, <b>Run Immediately</b>.</li>
+    <li>Add <b>Set Volume</b>, 80%.</li>
+    <li>Add <b>File</b> and pick the sound. Then add <b>Play Sound</b>.</li>
+    <li>Put the phone on silent and tap <b>▶</b> to test.</li>
+  </ol>
+  <p>Then leave the alarm in this app off, so it doesn't ring twice.</p>
+</dialog>
+
+<div id="night" hidden><div><span id="nightTime"></span><small id="nightAlarm"></small></div></div>
+<div id="ring" hidden><span id="ringTime"></span><button id="stop" type="button">Stop</button></div>
+
+<script src="app.js"></script>
+</body>
+</html>
