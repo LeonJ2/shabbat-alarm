@@ -1,8 +1,6 @@
-"""Renders the alarm sounds. Each file is: 1.5 s silence, exactly 30 s of alarm,
-then near-silence to 180 s. The app idles in the quiet part and jumps to the start to ring,
-so the alarm ends at 30 s because the audio itself ends."""
+"""Renders the alarm sounds, each exactly 30 s, and the silent track the app waits on."""
 import numpy as np, subprocess, wave, os, sys
-SR=44100; HEAD=1.5; RING=30.0; TOTAL=180.0
+SR=44100; RING=30.0
 rng=np.random.default_rng(7)
 hz=lambda m:440*2**((m-69)/12)
 N=int(RING*SR)
@@ -77,10 +75,8 @@ for fn in [f for f in (sunrise,chimes,classic,harp,bright) if len(sys.argv)<2 or
     x/=np.sqrt((x**2).mean()); x=np.tanh(x*.30/1.0)          # even loudness, soft limit
     x*=np.minimum(1,.35+.65*t/8)*np.minimum(1,(RING-t)/.6)    # rise over 8 s, close cleanly at 30 s
     x*=(.6 if fn is classic else .89)/np.abs(x).max()
-    full=rng.standard_normal((2,int(TOTAL*SR)))*1e-4; h=int(HEAD*SR); full[:,h:h+N]+=x
-    pcm=(np.clip(full,-1,1)*32767).astype('<i2').T.tobytes()
+    pcm=(np.clip(x,-1,1)*32767).astype('<i2').T.tobytes()
     with wave.open('t.wav','wb') as w: w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes(pcm)
-    subprocess.run(['ffmpeg','-y','-v','error','-i','t.wav','-b:a','112k',fn.__name__+'.mp3'],check=True)
-    # stand-alone 30 s version for the Shortcuts automation
-    subprocess.run(['ffmpeg','-y','-v','error','-ss',str(HEAD),'-t',str(RING),'-i','t.wav','-b:a','192k',fn.__name__+'-30.mp3'],check=True)
-os.remove('t.wav')
+    subprocess.run(['ffmpeg','-y','-v','error','-i','t.wav','-b:a','192k',fn.__name__+'-30.mp3'],check=True)
+    os.remove('t.wav')
+subprocess.run(['ffmpeg','-y','-v','error','-f','lavfi','-i','anullsrc=r=44100:cl=mono','-t','60','-b:a','32k','silent.mp3'],check=True)

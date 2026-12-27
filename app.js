@@ -1,11 +1,10 @@
 {
 'use strict';
-/* How it rings on silent, and stops for certain
-   iPhones mute "ringer" sounds on silent but not media, so everything runs through one media track:
-   0–1.5 s quiet · 1.5–31.5 s alarm · 31.5–180 s quiet.
-   While waiting, the track keeps playing its quiet part, which also keeps the app alive when the
-   screen locks. To ring, it jumps to the start. The 30 s limit is in the audio, not in a timer. */
-const HEAD = 1.5, END = 31.5, IDLE = 36, LAST = 172, LATE = 90e3, KEY = 'shabbat-alarm';
+/* Two players.
+   hush: true digital silence on a loop. iPhones mute "ringer" sounds on silent but not media, and a page
+         that is playing media stays alive when the screen locks. It holds no alarm, so nothing can be heard early.
+   bell: the alarm, a file exactly 30 s long, so it ends by itself. It only plays at the set time, in a test or a preview. */
+const RING = 30e3, LATE = 90e3, KEY = 'shabbat-alarm';
 const SOUNDS = [['sunrise','Sunrise'],['chimes','Chimes'],['harp','Harp'],['bright','Bright'],['classic','Classic']];
 const DAYS = ['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const $ = id => document.getElementById(id);
@@ -23,10 +22,11 @@ store.alarms = store.alarms.filter(a => a && valid(a.time) && Array.isArray(a.da
 if (!SOUNDS.some(s => s[0] === store.sound)) store.sound = 'sunrise';
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch {} };
 
-const audio = new Audio();
-audio.preload = 'auto';
+const hush = new Audio('sounds/silent.mp3'), bell = new Audio();
+hush.loop = true; hush.preload = bell.preload = 'auto';
 let mode = 'off';            // off | wait | ring | preview
 let testing = false;         // a one-minute trial
+let ready = false, spare = false;   // bell may start without a tap · hush is standing in for bell
 let target = null, blocked = false, touched = Date.now(), lock = null, stream = 0, began = 0, update = false;
 
 /* ---------- time ---------- */
@@ -76,7 +76,7 @@ function repeat(days) {
 
 /* ---------- audio ---------- */
 const urls = {};
-const file = s => 'sounds/' + s + '.mp3';
+const file = s => 'sounds/' + s + (s === 'silent' ? '' : '-30') + '.mp3';
 async function load(s) {
   if (urls[s]) return urls[s];
   const r = await fetch(file(s));
@@ -84,24 +84,32 @@ async function load(s) {
   return urls[s] = URL.createObjectURL(new Blob([await r.arrayBuffer()], { type:'audio/mpeg' }));
 }
 function use(s) {
-  if (audio.dataset.s === s && !audio.error) return;
-  audio.dataset.s = s;
-  audio.src = urls[s] || file(s);
+  if (bell.dataset.s === s && !bell.error) return;
+  bell.dataset.s = s; bell.src = urls[s] || file(s);
 }
-function seek(t) { try { audio.currentTime = t; } catch {} }
-function media0() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} }
-function play() {
-  const run = ++stream;
-  return audio.play().then(() => { if (run === stream) { blocked = false; draw(); } })
+function unlock() {                                   // inside a tap: lets bell start by itself later; makes no sound
+  if (ready || mode === 'ring' || mode === 'preview' || navigator.userActivation && !navigator.userActivation.isActive) return;
+  bell.muted = true; bell.play().catch(() => {}); bell.pause(); bell.muted = false; ready = true;
+}
+function session() { try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch {} }
+function calm() { hush.src = urls.silent || file('silent'); }
+function stay() {                                     // play silence
+  const run = ++stream; if (hush.error) calm();
+  hush.play().then(() => { if (run === stream) { blocked = false; draw(); } })
     .catch(e => { if (run === stream && e.name !== 'AbortError') { blocked = true; draw(); } });
+}
+function sound() { began = Date.now(); try { bell.currentTime = 0; } catch {} bell.play().catch(() => {}); }
+function silence() {
+  bell.pause(); try { bell.currentTime = 0; } catch {}
+  if (spare) { spare = false; hush.pause(); hush.loop = true; calm(); }
 }
 
 function wait(at) {                                   // call from a tap: iPhones need one before sound may start
-  media0(); target = at; blocked = false; touched = Date.now();
-  if (mode !== 'wait' || audio.paused) { mode = 'wait'; use(store.sound); seek(IDLE); play(); awake(); }
+  session(); use(store.sound); unlock(); target = at; touched = Date.now();
+  if (mode !== 'wait' || hush.paused) { mode = 'wait'; blocked = true; stay(); awake(); }   // shown as running only once it really is
   media(); draw();
 }
-function halt() { mode = 'off'; target = null; blocked = false; stream++; audio.pause(); sleep(); media(); draw(); refresh(); }
+function halt() { mode = 'off'; target = null; blocked = false; stream++; silence(); hush.pause(); sleep(); media(); draw(); refresh(); }
 /* Bring the player in line with the switches. */
 function sync() {
   save();
@@ -115,17 +123,18 @@ function test() {
   if (real && real <= at) return;                     // a real alarm is about to ring anyway
   testing = true; wait(at);
 }
-function ring() { mode = 'ring'; began = Date.now(); seek(0); play(); media(); draw(); }
+function ring() { mode = 'ring'; use(store.sound); sound(); media(); draw(); }
 function settle() {                                   // after ringing, a preview or a test
   if (mode === 'ring') testing = false;
   if (!testing) target = next();
+  silence();
   if (!target) return halt();
-  mode = 'wait'; seek(IDLE); if (audio.paused) play(); awake(); media(); draw();
+  mode = 'wait'; if (hush.paused) stay(); awake(); media(); draw();
 }
 function preview(s) {
   if (mode === 'preview' && s === store.sound) return settle();
-  media0(); store.sound = s; save();
-  mode = 'preview'; began = Date.now(); use(s); seek(HEAD - .1); play(); draw();
+  session(); store.sound = s; save();
+  mode = 'preview'; use(s); sound(); ready = true; draw();
 }
 
 function tick() {
@@ -134,25 +143,29 @@ function tick() {
     if (now - target < LATE) ring(); else { testing = false; settle(); }   // never ring late
   }
   if (mode === 'ring' || mode === 'preview') {
-    if (!audio.seeking && audio.currentTime >= END && now - began > 1000 || now - began > 33e3) settle();
-  } else if (mode === 'wait') {
-    if (audio.paused) { if (!blocked || now % 5000 < 300) play(); }
-    else if (!audio.seeking && audio.readyState && (audio.currentTime < END || audio.currentTime > LAST)) seek(IDLE);
-  }
+    const t = now - began;
+    if (t > RING + 500) settle();
+    else if (mode === 'ring' && !spare && !bell.ended && t > 700 && bell.paused) bell.play().catch(() => {});
+    if (mode === 'ring' && !spare && t > 2500 && !bell.currentTime) {   // bell refused to start: ring through hush, already playing
+      spare = true; hush.loop = false; hush.src = urls[store.sound] || file(store.sound); hush.play().catch(() => {});
+    }
+  } else if (mode === 'wait' && hush.paused && (!blocked || now % 5000 < 300)) stay();
   draw();
 }
 setInterval(tick, 250);
-audio.addEventListener('timeupdate', tick);           // keeps running when timers slow down
-audio.addEventListener('ended', () => { if (mode === 'wait') { seek(IDLE); play(); } else if (mode !== 'off') settle(); });
-audio.addEventListener('pause', () => { if (mode === 'wait' && !audio.ended) setTimeout(() => mode === 'wait' && audio.paused && play(), 400); });
+hush.addEventListener('timeupdate', tick);            // keeps running when timers slow down
+bell.addEventListener('timeupdate', tick);
+bell.addEventListener('ended', () => { if (mode === 'ring' || mode === 'preview') settle(); });
+hush.addEventListener('ended', () => { if (spare) settle(); });
+hush.addEventListener('pause', () => { if (mode === 'wait') setTimeout(() => mode === 'wait' && hush.paused && stay(), 400); });
 
 function media() {                                    // lock screen
   const ms = navigator.mediaSession; if (!ms) return;
   try {
     ms.metadata = mode === 'off' ? null : new MediaMetadata({ title:target ? 'Next ' + say(target) : 'Alarm', artist:'Shabbat Alarm',
       artwork:[{ src:new URL('icons/icon-512.png', location.href).href, sizes:'512x512', type:'image/png' }] });
-    ms.setActionHandler('play', () => mode !== 'off' && play());
-    ms.setActionHandler('pause', () => { if (mode === 'ring' || mode === 'preview') settle(); else if (mode === 'wait') play(); });
+    ms.setActionHandler('play', () => mode === 'wait' && stay());
+    ms.setActionHandler('pause', () => { if (mode === 'ring' || mode === 'preview') settle(); else if (mode === 'wait') stay(); });
   } catch {}
 }
 
@@ -183,7 +196,7 @@ function draw() {
   for (const b of $('list').children) b.setAttribute('aria-checked', b.dataset.s === store.sound);
   $('ring').hidden = mode !== 'ring';
   if (mode === 'ring') clock($('ringTime'), new Date());
-  const night = live && !testing && mode === 'wait' && Date.now() - touched > 30e3 && !document.querySelector('dialog[open]');
+  const night = live && !testing && mode === 'wait' && Date.now() - touched > 60e3 && !document.querySelector('dialog[open]');
   $('night').hidden = !night;
   if (night) {
     const d = new Date(), k = d.getMinutes(); clock($('nightTime'), d); put('nightAlarm', 'Next ' + say(target));
@@ -246,7 +259,7 @@ for (const d of document.querySelectorAll('dialog')) {
 }
 /* Reopened with alarms on: any touch starts them. The switches do their own starting. */
 document.addEventListener('click', e => {
-  touched = Date.now();
+  touched = Date.now(); if (!e.target.closest('#list,#stop')) unlock();
   if (anyOn() && (mode === 'off' || blocked) && !e.target.closest('.switch,#start,#list,#saveAlarm,#remove,#stop')) sync();
 }, true);
 document.addEventListener('pointerdown', () => { touched = Date.now(); }, true);
@@ -255,13 +268,13 @@ let clip = null;
 $('openAuto').hidden = framed;
 $('openAuto').addEventListener('click', async () => {
   clip = null;
-  try { const r = await fetch('sounds/' + store.sound + '-30.mp3'); if (r.ok) clip = new File([await r.blob()], 'Shabbat Alarm.mp3', { type:'audio/mpeg' }); } catch {}
+  try { const r = await fetch(file(store.sound)); if (r.ok) clip = new File([await r.blob()], 'Shabbat Alarm.mp3', { type:'audio/mpeg' }); } catch {}
 });
 $('save').addEventListener('click', async () => {
   try { if (clip && navigator.canShare && navigator.canShare({ files:[clip] })) return await navigator.share({ files:[clip] }); }
   catch (e) { if (e.name === 'AbortError') return; }
   const a = document.createElement('a');
-  a.href = clip ? URL.createObjectURL(clip) : 'sounds/' + store.sound + '-30.mp3'; a.download = 'Shabbat Alarm.mp3'; a.click();
+  a.href = clip ? URL.createObjectURL(clip) : file(store.sound); a.download = 'Shabbat Alarm.mp3'; a.click();
 });
 
 /* ---------- updates: load a new version by itself, but never while alarms run or a sheet is open ---------- */
@@ -275,13 +288,15 @@ if (!framed && 'serviceWorker' in navigator) {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return;
   touched = Date.now(); worker && worker.update().catch(() => {});
-  if (mode !== 'off') { awake(); if (audio.paused) play(); }
+  if (mode !== 'off') { awake(); if (mode === 'wait' && hush.paused) stay(); }
   tick(); refresh();
 });
 
 /* ---------- start ---------- */
 next(); save(); list(); draw();
 use(store.sound);
-load(store.sound).then(u => { if (mode === 'off') { audio.src = u; audio.dataset.s = store.sound; } }).catch(() => {})
+load('silent').then(() => { if (hush.paused && !spare) { calm(); if (mode === 'wait') stay(); } }).catch(() => {});
+load(store.sound).then(u => { if (bell.paused && bell.dataset.s === store.sound) bell.src = u; }).catch(() => {})
   .then(() => Promise.allSettled(SOUNDS.map(s => load(s[0]))));
+if (anyOn()) sync();                                  // start by itself where the phone allows it; otherwise the button shows
 }
