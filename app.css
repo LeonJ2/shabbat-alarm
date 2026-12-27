@@ -62,11 +62,6 @@ h3{font-size:17px}
 #list svg{width:24px;height:24px;visibility:hidden}
 #list [aria-checked=true]{font-weight:700}
 #list [aria-checked=true] svg{visibility:visible}
-#auto p{color:var(--soft)}
-ol{margin:14px 0;padding:0 0 0 24px}
-ol li{padding:7px 0 7px 6px}
-ol li::marker{color:var(--hot);font-weight:700}
-#save{display:block;margin-top:8px;padding:0 22px;border-radius:22px;background:var(--hot);color:var(--hotink);font-weight:700}
 
 #night{position:fixed;inset:0;z-index:5;background:#000;color:#8a4a50;display:grid;place-items:center;text-align:center;cursor:pointer}
 #nightTime{font-size:min(24vw,130px)}

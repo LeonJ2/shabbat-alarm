@@ -23,9 +23,8 @@
   <div class="rows">
     <button id="openSounds" type="button"><span>Sound</span><b id="soundName"></b></button>
     <button id="test" type="button"><span>Test</span><b id="testState"></b></button>
-    <button id="openAuto" type="button"><span>Ring when app is closed</span><b>Set up</b></button>
   </div>
-  <footer><button id="start" type="button">Tap to start alarms</button><p id="status" role="status"></p><p id="note"></p></footer>
+  <footer><button id="start" type="button">Tap to start</button><p id="status" role="status"></p><p id="note"></p></footer>
 </main>
 
 <dialog id="edit" aria-labelledby="eh">
@@ -40,20 +39,6 @@
 <dialog id="sounds" aria-labelledby="sh">
   <header><h2 id="sh">Sound</h2><button class="done" type="button">Done</button></header>
   <div id="list" role="radiogroup" aria-labelledby="sh"></div>
-</dialog>
-
-<dialog id="auto" aria-labelledby="ah">
-  <header><h2 id="ah">Ring when app is closed</h2><button class="done" type="button">Done</button></header>
-  <p>Do this once for each alarm.</p>
-  <ol>
-    <li>Save the sound to Files, in On My iPhone.<button id="save" type="button">Save sound</button></li>
-    <li>Open <b>Shortcuts</b>. Tap <b>Automation</b>, <b>+</b>, <b>Time of Day</b>.</li>
-    <li>Choose the time, <b>Weekly</b>, the days, and <b>Run Immediately</b>.</li>
-    <li>Add <b>Set Volume</b>, 80%.</li>
-    <li>Add <b>File</b> and pick the sound. Then add <b>Play Sound</b>.</li>
-    <li>Put the phone on silent and tap <b>▶</b> to test.</li>
-  </ol>
-  <p>Then switch that alarm off in this app, so it doesn't ring twice.</p>
 </dialog>
 
 <div id="night" hidden><div><span id="nightTime"></span><small id="nightAlarm"></small></div></div>

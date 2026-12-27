@@ -1,4 +1,4 @@
-"""Renders the alarm sounds, each exactly 30 s, and the silent track the app waits on."""
+"""Renders the alarm sounds, each exactly 30 s."""
 import numpy as np, subprocess, wave, os, sys
 SR=44100; RING=30.0
 rng=np.random.default_rng(7)
@@ -79,4 +79,3 @@ for fn in [f for f in (sunrise,chimes,classic,harp,bright) if len(sys.argv)<2 or
     with wave.open('t.wav','wb') as w: w.setnchannels(2);w.setsampwidth(2);w.setframerate(SR);w.writeframes(pcm)
     subprocess.run(['ffmpeg','-y','-v','error','-i','t.wav','-b:a','192k',fn.__name__+'-30.mp3'],check=True)
     os.remove('t.wav')
-subprocess.run(['ffmpeg','-y','-v','error','-f','lavfi','-i','anullsrc=r=44100:cl=mono','-t','60','-b:a','32k','silent.mp3'],check=True)
