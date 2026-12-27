@@ -3,8 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Shabbat Alarm</title>
-<meta name="version" content="7">
-<meta name="claude:search" content="Shabbat Alarm is a simple alarm clock for iPhone that rings with the phone locked and stops by itself. Add alarms, choose time, days, ring length from 10 seconds to 5 minutes, and one of 17 sounds: piano, oud, kanun, bass, harp, beep. Deep wine-red screen with large times and switches. Also called a Shabbos alarm or Shabbos clock.">
+<meta name="version" content="8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3b0c1d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -24,81 +23,82 @@ body{color:var(--ink);font:17px/1.4 ui-rounded,"SF Pro Rounded",-apple-system,sy
 button,select{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 p,h1,h2,h3{margin:0}
-ul{list-style:none;margin:0;padding:0}
+ul,ol{list-style:none;margin:0;padding:0}
 
-main{height:100%;max-width:440px;margin:auto;display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:max(24px,calc(env(safe-area-inset-top) + 10px)) 20px 0}
-main>*{flex:none}
-#top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+main{height:100%;max-width:440px;margin:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:max(24px,calc(env(safe-area-inset-top) + 10px)) 20px max(14px,env(safe-area-inset-bottom))}
 h1{font-size:min(8.2vw,32px);line-height:1.1}
-#add{width:48px;height:48px;display:grid;place-items:center;border-radius:24px;background:var(--hot);color:var(--hotink)}
-#add svg{width:26px;height:26px}
-#last{margin:2px 0 8px;padding:12px 16px;border-radius:18px;background:var(--row);font-size:16px}
-#last b{display:block}
-#alarms li{display:flex;align-items:center;border-bottom:1px solid var(--row)}
-.open{flex:1;text-align:left;padding:12px 12px 12px 0}
-.t,#time,#ringTime{display:block;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1.1}
-.t{font-size:min(16vw,62px)}
-.t i,#time i,#ringTime i{font-style:normal;font-size:.4em;letter-spacing:0;margin-left:.2em}
-.when,.what{display:block;font-size:16px}
-.what{color:var(--soft)}
-.no .t,.no .when,.no .what{opacity:.55}
-.switch{width:64px;height:44px;flex:none;display:grid;place-items:center}
-.switch::before{content:"";grid-area:1/1;width:58px;height:34px;border-radius:17px;background:#7d4152;transition:background .2s}
-.switch::after{content:"";grid-area:1/1;width:28px;height:28px;border-radius:14px;background:var(--ink);transform:translateX(-12px);transition:transform .2s}
-.switch[aria-checked=true]::before{background:var(--hot)}
-.switch[aria-checked=true]::after{transform:translateX(12px)}
-#empty{padding:36px 0;text-align:center;color:var(--soft)}
-.rows{margin-top:22px;border-radius:22px;background:var(--row);overflow:hidden}
-.card .rows{background:var(--bg)}
+#lead{margin-top:6px;color:var(--soft);text-wrap:balance}
+#steps{display:grid;grid-template-columns:2fr 3fr;grid-gap:4px;margin:18px 0 0;padding:4px;border-radius:26px;background:var(--row)}
+#steps button{border-radius:22px;font-weight:600;color:var(--soft);padding:0 6px}
+#steps [aria-selected=true]{background:var(--ink);color:var(--hotink)}
+section>p,#during>p{margin-top:18px}
+.big{width:100%;height:68px;border-radius:34px;font-size:21px;font-weight:700;background:var(--hot);color:var(--hotink)}
+#go{margin-top:20px}
+.after{padding:16px 18px;border-radius:22px;background:var(--row)}
+.after b{color:var(--hot)}
+.after p+p{margin-top:8px}
+.after>button{width:100%;margin-top:14px;height:50px;border-radius:25px;background:var(--bg);color:var(--hot);font-weight:600}
+#during .after,#s2 .after{margin-top:24px}
+#count{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+
+/* pictures of the iPhone's own "Add Alarm" screen */
+.alarm{margin-top:24px}
+.alarm h2{font-size:19px;margin:0 2px 8px}
+.alarm h2 small{font-size:16px;font-weight:400;color:var(--soft)}
+.mock{border-radius:22px;background:#1c1c1e;color:#fff;padding:12px 14px 14px;font-family:-apple-system,system-ui,sans-serif}
+.mock div{display:flex;justify-content:space-between;align-items:center}
+.mock .bar{font-size:16px;color:#ff9f0a}
+.mock .bar b{color:#fff;font-weight:600}
+.mock .tm{justify-content:center;padding:12px 0 14px}
+.mock .tm span{font-size:min(13.5vw,54px);line-height:1.1;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
+.mock .tm span i{font-style:normal;font-size:.5em;margin-left:.25em}
+.mock .box{display:block;border-radius:12px;background:#2c2c2e}
+.mock .box div{min-height:46px;padding:0 12px 0 14px;font-size:17px}
+.mock .box div+div{border-top:1px solid #48484a}
+.mock .box div>span:first-child{flex:none;margin-right:12px}
+.mock .box span+span{color:#b4b4ba;text-align:right}
+.mock .box .set{color:#fff;font-weight:600}
+.n{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;margin-left:9px;border-radius:12px;background:var(--hot);color:var(--hotink);font:700 14px/1 -apple-system,system-ui,sans-serif;vertical-align:1px}
+.off{display:inline-block;position:relative;width:48px;height:28px;border-radius:14px;background:#5b5b60}
+.off::after{content:"";position:absolute;left:2px;top:2px;width:24px;height:24px;border-radius:12px;background:#fff}
+.hint{margin-top:10px;padding-left:36px;position:relative}
+.hint .n{position:absolute;left:0;top:0;margin:0}
+.hint+.hint{margin-top:6px}
+
+.rows{margin-top:18px;border-radius:22px;background:var(--row);overflow:hidden}
 .rows>*{position:relative;width:100%;display:flex;justify-content:space-between;align-items:center;min-height:54px;padding:0 18px;text-align:left}
 .rows>*+*{border-top:1px solid var(--bg)}
-.card .rows>*+*{border-top-color:var(--row)}
-.rows>:focus-visible{outline-offset:-4px;border-radius:22px}
-.rows b{font-weight:500;color:var(--soft);white-space:nowrap;margin-left:12px}
+.rows>:focus-visible,.rows>:focus-within{outline:3px solid var(--ink);outline-offset:-4px;border-radius:22px}
+.rows b{font-weight:500;color:var(--soft);margin-left:12px;text-align:right}
 .rows b::after{content:"";display:inline-block;width:8px;height:8px;margin:0 2px 2px 10px;border:solid var(--soft);border-width:2px 2px 0 0;transform:rotate(45deg)}
-.rows select{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;font-size:16px}
-footer{position:-webkit-sticky;position:sticky;bottom:0;margin-top:auto;padding:16px 0 max(12px,env(safe-area-inset-bottom));background:var(--bg);text-align:center}
-.big{width:100%;height:68px;border-radius:34px;font-size:21px;font-weight:700;background:var(--hot);color:var(--hotink)}
-#status{font-weight:700;font-size:19px;color:var(--hot)}
-#start+#status{margin-top:0}
-#note{margin-top:4px;font-size:16px;color:var(--ink);text-wrap:balance;white-space:pre-line}
-.small{font-size:14px;color:var(--soft);min-height:36px;padding:0 10px}
+.rows i{font-style:normal}
+.rows select,.rows input{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;font-size:16px;border:0;cursor:pointer}
+#days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-gap:6px;padding:12px 14px}
+#days button{padding:0;height:44px;border-radius:22px;background:var(--bg);color:var(--soft);font-weight:600}
+#days [aria-pressed=true]{background:var(--hot);color:var(--hotink)}
+#more{margin-top:28px}
+footer{margin-top:14px;text-align:center}
+.small{font-size:14px;color:var(--soft);min-height:44px;padding:0 10px}
 
 .sheet{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2;background:rgba(26,4,12,.8);display:flex;align-items:flex-end;justify-content:center}
-#sounds{z-index:3}
+#how{z-index:3}
 #pop{z-index:4;align-items:center;padding:20px}
 .card{width:100%;max-width:480px;max-height:92%;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:28px 28px 0 0;background:var(--row);padding:14px 20px max(24px,env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.8,.2,1);outline:0}
 @keyframes up{from{transform:translateY(100%)}}
-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-h2{font-size:20px}
-.done,#saveAlarm{font-weight:700;color:var(--hot);padding:0 4px}
-#cancel{color:var(--soft);padding:0 4px}
-#clock{position:relative;display:block;text-align:center;cursor:pointer;margin:8px 0 18px;padding:14px 0;border-radius:24px;background:var(--bg)}
-#clock:focus-within{outline:3px solid var(--ink)}
-#time{font-size:min(23vw,92px)}
-#clock small{font-size:15px;color:var(--soft)}
-#pick{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;border:0}
-h3{font-size:17px}
-#days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-gap:6px;margin:0 0 8px}
-#days button{padding:0;height:46px;border-radius:23px;background:var(--bg);color:var(--soft);font-weight:600}
-#days [aria-pressed=true]{background:var(--hot);color:var(--hotink)}
-#daysText{color:var(--soft);text-align:center}
-#edit .rows{margin-top:16px}
-#remove{width:100%;height:52px;margin-top:18px;border-radius:26px;background:var(--bg);color:var(--hot);font-weight:600}
-#remove.sure{background:var(--hot);color:var(--hotink)}
+header{position:-webkit-sticky;position:sticky;top:-14px;z-index:1;display:flex;justify-content:space-between;align-items:center;margin:-14px -4px 0;padding:14px 4px 6px;background:var(--row)}
+.sheet h2{font-size:20px}
+.done{font-weight:700;color:var(--hot);padding:0 4px}
+.soft{color:var(--soft)}
 #list h3{margin:18px 4px 2px;font-size:15px;color:var(--soft)}
-#list button{width:100%;min-height:54px;display:flex;align-items:center;justify-content:space-between;font-size:19px;text-align:left;border-bottom:1px solid var(--bg);padding:0 4px}
-#list svg{width:24px;height:24px;visibility:hidden}
-#list [aria-checked=true]{font-weight:700}
-#list [aria-checked=true] svg{visibility:visible}
-#sounds header{position:-webkit-sticky;position:sticky;top:-14px;margin:-14px -4px 0;padding:14px 4px 6px;background:var(--row);z-index:1}
-#testrows{margin:6px 0 16px}
-#whens{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-gap:8px;margin:8px 0 4px}
-#whens button{height:52px;border-radius:26px;background:var(--bg);font-weight:600}
-#testNow{min-height:128px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:10px}
-#testBig{font-size:24px;font-weight:700;color:var(--hot);font-variant-numeric:tabular-nums}
-#testSmall{white-space:pre-line}
-#testStop{margin-top:6px;color:var(--soft);padding:0 20px}
+#list li{display:flex;align-items:center;border-bottom:1px solid var(--bg)}
+#list .hear{flex:1;min-height:56px;display:flex;align-items:center;font-size:19px;text-align:left;padding:0 4px}
+#list svg{width:22px;height:22px;margin-right:14px;color:var(--hot)}
+#list [aria-pressed=true]{font-weight:700}
+#list .use{height:40px;min-height:40px;padding:0 16px;border-radius:20px;background:var(--bg);color:var(--hot);font-weight:600}
+#how li{position:relative;margin-top:16px;padding-left:38px}
+#how li .n{position:absolute;left:0;top:0;margin:0}
+#send{margin-top:12px;height:56px}
+#sendNote{margin-top:8px;font-size:16px;color:var(--soft)}
 #pop .card{border-radius:28px;max-width:380px;padding:26px 24px 22px;text-align:center}
 #pop h2{font-size:24px}
 #popText{margin:8px 0 0;color:var(--soft);white-space:pre-line}
@@ -107,56 +107,68 @@ h3{font-size:17px}
 #popList li::before{content:"";position:absolute;left:5px;top:11px;width:13px;height:6px;border:solid var(--hot);border-width:0 0 3px 3px;transform:rotate(-45deg)}
 #popYes{height:58px;margin-top:22px}
 #popNo{width:100%;margin-top:6px;color:var(--soft)}
-
-#ring{position:fixed;top:0;left:0;right:0;bottom:0;z-index:9;background:var(--hot);color:var(--hotink);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-#ringTime{font-size:min(25vw,130px)}
-#ringNote{margin:8px 0 48px;font-weight:600}
-#stop{width:min(80vw,340px);height:76px;border-radius:38px;background:var(--hotink);color:var(--ink);font-size:24px;font-weight:700}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
 <main id="home">
-  <div id="top"><h1>Shabbat Alarm</h1><button id="add" type="button" aria-label="Add alarm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M12 4v16M4 12h16"/></svg></button></div>
-  <p id="last" role="status" hidden></p>
-  <ul id="alarms" aria-label="Alarms"></ul>
-  <p id="empty" hidden>No alarms. Tap + to add one.</p>
-  <div class="rows"><button id="openTest" type="button"><span>Test</span><b id="testState"></b></button></div>
-  <footer>
-    <button id="start" class="big" type="button" hidden>Start</button>
-    <p id="status"></p>
-    <p id="note"></p>
-    <button id="old" class="small" type="button" hidden></button>
-    <button id="version" class="small" type="button"></button>
-  </footer>
+  <h1>Shabbat Alarm</h1>
+  <p id="lead">Your iPhone’s own Clock rings. This app shows you what to set, one time.</p>
+  <div id="steps" role="tablist" aria-label="Steps">
+    <button id="t1" type="button" role="tab" aria-controls="s1">1. Try it</button>
+    <button id="t2" type="button" role="tab" aria-controls="s2">2. Every Shabbat</button>
+  </div>
+
+  <section id="s1" role="tabpanel" aria-labelledby="t1">
+    <p id="intro">You make 2 alarms in the Clock app. They ring in 5 minutes, so you see that it works.</p>
+    <button id="go" class="big" type="button">Try it now</button>
+    <div id="during" hidden>
+      <p>Open the <b>Clock</b> app. Tap <b>Alarms</b>, then <b>+</b>. Make these 2 alarms:</p>
+      <div class="alarm"><h2>The quiet one <small>stops the other one</small></h2><div id="a1"></div></div>
+      <div class="alarm"><h2>The one you hear</h2><div id="b1"></div></div>
+      <div class="after">
+        <p id="count" role="status"></p>
+        <p id="then"></p>
+        <p id="fix" hidden>It did not stop? On the quiet one, Sound and Haptics must both say None, and Snooze must be off.</p>
+        <p>Too quiet? In Settings, tap Sounds &amp; Haptics and slide Ringtone and Alerts up.</p>
+        <button id="again" type="button">Give me new times</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="s2" role="tabpanel" aria-labelledby="t2">
+    <div class="rows">
+      <label><span>Time</span><b id="time"></b><input id="pick" type="time" aria-label="Time"></label>
+      <button id="day" type="button" aria-expanded="false" aria-controls="days"><span>Day</span><b id="dayName"></b></button>
+      <div id="days" role="group" aria-label="Days" hidden></div>
+      <label><span>Rings for</span><b id="minName"></b><select id="min" aria-label="Rings for"></select></label>
+    </div>
+    <p>In the <b>Clock</b> app, tap your 2 test alarms and change them to this. No test alarms? Tap <b>+</b> and make them.</p>
+    <div class="alarm"><h2>The quiet one <small>stops the other one</small></h2><div id="a2"></div></div>
+    <div class="alarm"><h2>The one you hear</h2><div id="b2"></div></div>
+    <div class="after"><p id="ends"></p><p>Another alarm? Change the time here and make 2 more.</p><p>After you update your iPhone, do step 1 again.</p></div>
+  </section>
+
+  <div id="more" class="rows"><button id="openSounds" type="button"><span>Piano, oud, kanun sounds</span><b></b></button></div>
+  <footer><button id="version" class="small" type="button"></button></footer>
 </main>
 
-<div id="edit" class="sheet" role="dialog" aria-modal="true" aria-labelledby="eh" hidden><div class="card" tabindex="-1">
-  <header><button id="cancel" type="button">Cancel</button><h2 id="eh"></h2><button id="saveAlarm" type="button">Save</button></header>
-  <label id="clock"><span id="time"></span><small>Tap to change</small><input id="pick" type="time" aria-label="Time"></label>
-  <div id="days" role="group" aria-label="Days"></div>
-  <p id="daysText"></p>
-  <div class="rows">
-    <button id="openSounds" type="button"><span>Sound</span><b id="soundName"></b></button>
-    <label><span>Rings for</span><b id="lenName"></b><select id="len" aria-label="Rings for"></select></label>
-  </div>
-  <button id="remove" type="button">Delete alarm</button>
-</div></div>
-
-<div id="tests" class="sheet" role="dialog" aria-modal="true" aria-labelledby="th" hidden><div class="card" tabindex="-1">
-  <header><h2 id="th">Test</h2><button class="done" type="button">Done</button></header>
-  <div id="testrows" class="rows">
-    <button id="testSounds" type="button"><span>Sound</span><b id="testSound"></b></button>
-    <label><span>Rings for</span><b id="testLenName"></b><select id="testLen" aria-label="Test rings for"></select></label>
-  </div>
-  <h3>Ring in</h3>
-  <div id="whens"></div>
-  <div id="testNow"><p id="testBig"></p><p id="testSmall"></p><button id="testStop" type="button" hidden>Cancel</button></div>
-</div></div>
-
 <div id="sounds" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh" hidden><div class="card" tabindex="-1">
-  <header><h2 id="sh">Sound</h2><button class="done" type="button">Done</button></header>
-  <div id="list" role="radiogroup" aria-labelledby="sh"></div>
+  <header><h2 id="sh">Sounds</h2><button class="done" type="button">Done</button></header>
+  <p id="soundNote" class="soft"></p>
+  <div id="list"></div>
+</div></div>
+
+<div id="how" class="sheet" role="dialog" aria-modal="true" aria-labelledby="hh" hidden><div class="card" tabindex="-1">
+  <header><h2 id="hh"></h2><button class="done" type="button">Done</button></header>
+  <p class="soft">One time, about 5 minutes.</p>
+  <ol>
+    <li><i class="n">1</i>Get <b>GarageBand</b> from the App Store. It is free, from Apple. Open it once.</li>
+    <li><i class="n">2</i>Tap Send here, then choose GarageBand.<button id="send" class="big" type="button">Send</button><p id="sendNote" role="status">GarageBand is not in the list? Choose Save to Files. Then open Files, hold the sound, tap Share, GarageBand.</p></li>
+    <li><i class="n">3</i>In GarageBand, tap the arrow at the top left, then <b>My Songs</b>.</li>
+    <li><i class="n">4</i>Hold your finger on the new song. Tap <b>Share</b>, <b>Ringtone</b>, <b>Export</b>.</li>
+    <li><i class="n">5</i>In the Clock, tap the alarm you hear, then <b>Sound</b>. Your sound is near the top.</li>
+  </ol>
 </div></div>
 
 <div id="pop" class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="popTitle" hidden><div class="card" tabindex="-1">
@@ -164,445 +176,172 @@ h3{font-size:17px}
   <button id="popYes" class="big" type="button"></button><button id="popNo" type="button"></button>
 </div></div>
 
-<div id="ring" role="alertdialog" aria-label="Alarm" hidden><span id="ringTime"></span><p id="ringNote"></p><button id="stop" type="button">Stop</button></div>
-
 <script>
 {
 'use strict';
-/* How the alarm works. iPhone cannot wake a web app, so after one tap the app stays open in the background, in silence:
-   an <audio> element is joined to a sound engine (AudioContext) that is switched OFF, so nothing plays while waiting.
-   90 seconds before the alarm the engine is switched on and the ring is placed on the engine's own clock, which starts
-   and stops it exactly, whatever the timers do. Sound that leaves through such an element is heard with the phone locked
-   and on silent, and shows no player on the lock screen (iOS 18 and later). Never set navigator.mediaSession here, and
-   never connect anything to ctx.destination: the first brings the player back, the second stops the engine when locked. */
+/* Why this app does not ring by itself. iPhone cannot wake a web app. Up to version 7 the app stayed awake by holding the
+   iPhone's sound in silence. That stopped the music of other apps, and once another app had the sound, the alarm did not
+   ring. Safari has no way to share the sound while waiting. So the iPhone's own Clock rings: a normal alarm, and a second
+   one without sound or vibration that takes over a minute later and so ends the first. That works locked, on silent and
+   with nothing open. Never play anything here except a sound the user has just tapped. */
 const $ = id => document.getElementById(id);
 const VERSION = +document.querySelector('meta[name=version]').content;
-const NEWS = ['Rings with the phone locked and on silent', 'No player, and no sound before the time', '17 new sounds: piano, oud, kanun, bass', 'You choose how long it rings', 'New Test button'];
-const KEY = 'shabbat-alarm', BOX = 'shabbat-alarm-media-3';
-const LATE = 90e3, NEAR = 90e3, REACH = 48 * 36e5;    // ring at most this late; engine on this early; wait at most this long
-const PAD = .15, RATE = 44100;                        // every tone file has PAD seconds of its loop repeated at both ends
-const SOUNDS = [                                      // id, name, loop length in samples
-  ['Piano', ['sunrise', 'Sunrise', 920348], ['scales', 'Piano scales', 846720], ['waltz', 'Piano waltz', 793800], ['grand', 'Deep piano', 962182]],
-  ['Oud and kanun', ['oud', 'Oud', 846720], ['bayat', 'Oud, slow', 962182], ['ouddance', 'Oud dance', 729931], ['kanun', 'Kanun', 882000], ['kanunruns', 'Kanun scales', 784000], ['duet', 'Oud and kanun', 814154]],
-  ['Bass and drums', ['deep', 'Deep bass', 784000], ['drums', 'Drums', 705600], ['handpan', 'Handpan', 1058400]],
-  ['Soft', ['harp', 'Harp', 1008000], ['chimes', 'Chimes', 835579], ['bright', 'Marimba', 672000]],
-  ['Classic', ['classic', 'Classic beep', 352800]]];
-const TONE = {}; for (const g of SOUNDS) for (const [id, name, n] of g.slice(1)) TONE[id] = { name, loop:n / RATE };
-const LENS = [10, 20, 30, 45, 60, 120, 300], WHENS = [[0, 'Now'], [10, '10 sec'], [60, '1 min'], [600, '10 min'], [3600, '1 hour'], [28800, '8 hours']];
-const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const NEWS = ['Your iPhone’s own Clock rings now, not this app', 'Music works again: no more silent sound', 'Set it one time: start with step 1'];
+const KEY = 'shabbat-alarm', DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const MINS = [1, 2, 3, 5, 10], SETUP = 5 * 6e4;        // ring lengths; time to make two alarms by hand
+const SOUNDS = [
+  ['Piano', ['sunrise', 'Sunrise'], ['scales', 'Piano scales'], ['waltz', 'Piano waltz'], ['grand', 'Deep piano']],
+  ['Oud and kanun', ['oud', 'Oud'], ['bayat', 'Oud, slow'], ['ouddance', 'Oud dance'], ['kanun', 'Kanun'], ['kanunruns', 'Kanun scales'], ['duet', 'Oud and kanun']],
+  ['Bass and drums', ['deep', 'Deep bass'], ['drums', 'Drums'], ['handpan', 'Handpan']],
+  ['Soft', ['harp', 'Harp'], ['chimes', 'Chimes'], ['bright', 'Marimba']],
+  ['Classic', ['classic', 'Classic beep']]];
+const NAME = {}; for (const g of SOUNDS) for (const [id, name] of g.slice(1)) NAME[id] = name;
 const framed = (() => { try { return self !== top; } catch { return true; } })();
-const installed = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
-/* iPhone software: 17.2 to 17.6 shows a player for the joined element, but none for clips under a second. */
-const osm = /iP(?:hone|ad|od)[^)]* OS (\d+)_(\d+)/.exec(navigator.userAgent), OS = osm ? +osm[1] + osm[2] / 100 : 0;
-const CLIPS = OS >= 17.02 && OS < 18;
 
-/* ---------- saved data: alarms = [{ id, time:'08:00', days:[6], on, at, sound, len }]; no days = once, at = when ---------- */
-const valid = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+/* ---------- saved data: { plan:{ time:'08:00', days:[6], min:1 }, step, tryAt }; earlier versions had alarms:[{ time, days }] ---------- */
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
-const before = read(KEY), store = before && typeof before === 'object' ? before : {};
-if (!Array.isArray(store.alarms)) store.alarms = [{ id:1, time:valid(store.time) ? store.time : '08:00', days:[6], on:!!store.on }];   // first version: one time
-store.alarms = store.alarms.filter(a => a && valid(a.time) && Array.isArray(a.days));
-const good = a => { if (!TONE[a.sound]) a.sound = TONE[store.sound] ? store.sound : 'sunrise'; if (!LENS.includes(a.len)) a.len = 30; return a; };
-store.alarms.forEach(good); store.test = good(store.test || {});
+const valid = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
+const tidy = d => Array.isArray(d) ? [0, 1, 2, 3, 4, 5, 6].filter(x => d.includes(x)) : [];
+const before = read(KEY), store = before && typeof before === 'object' && !Array.isArray(before) ? before : {};
+const past = Array.isArray(store.alarms) ? store.alarms.filter(a => a && valid(a.time)) : [store];
+const plan = Object.assign({}, store.plan || past.find(a => tidy(a.days).includes(6)) || past[0]);
+store.plan = { time:valid(plan.time) ? plan.time : '08:00', days:tidy(plan.days).length ? tidy(plan.days) : [6], min:MINS.includes(plan.min) ? plan.min : 1 };
+for (const k of ['armed', 'log', 'result', 'test', 'due', 'on', 'time', 'sound']) delete store[k];
 const save = () => write(KEY, store);
 
 /* ---------- time ---------- */
-function upcoming(time, days, from) {
-  const [h, m] = time.split(':').map(Number);
-  for (let i = 0; i < 9; i++) {
-    const d = new Date(from.getFullYear(), from.getMonth(), from.getDate() + i, h, m);
-    if (d > from && (!days.length || days.includes(d.getDay()))) return +d;
-  }
-  return 0;
-}
+const two = n => (n < 10 ? '0' : '') + n;
 const HM = new Intl.DateTimeFormat(undefined, { hour:'numeric', minute:'2-digit' });
-function clock(el, date) {
-  const parts = HM.formatToParts(date);
-  const half = parts.find(p => p.type === 'dayPeriod');
-  const text = parts.filter(p => p.type !== 'dayPeriod').map(p => p.value).join('').trim();
-  const key = text + (half ? ' ' + half.value : '');
-  if (el.dataset.k === key) return key;
-  el.dataset.k = key; el.textContent = text;
-  if (half) { const i = document.createElement('i'); i.textContent = half.value; el.appendChild(i); }
-  return key;
+function clock(date) {                                // [ '8:00', 'AM' ], or [ '20:00', '' ]
+  const parts = HM.formatToParts(date), half = parts.find(p => p.type === 'dayPeriod');
+  return [parts.filter(p => p.type !== 'dayPeriod').map(p => p.value).join('').trim(), half ? half.value : ''];
 }
 const dateOf = time => { const [h, m] = time.split(':').map(Number); return new Date(2026, 0, 3, h, m); };
-const say = t => clock(document.createElement('span'), new Date(t));
-const exact = t => new Date(t).toLocaleTimeString([], { hour:'numeric', minute:'2-digit', second:'2-digit' });
-const dayOf = t => DAYS[new Date(t).getDay()];
-const secs = s => s < 60 || s % 60 ? s + ' sec' : s / 60 + ' min';
-function left(ms) {
-  const s = Math.max(0, Math.ceil(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60), two = n => (n < 10 ? '0' : '') + n;
-  return (h ? h + ':' + two(m) : m) + ':' + two(s % 60);
+const say = d => clock(d).join(' ').trim();
+const mins = n => n + ' min';
+function repeat(days) {                               // the same words the Clock app uses
+  const s = days.join('');
+  return !s ? 'Never' : s === '0123456' ? 'Every Day' : s === '12345' ? 'Weekdays' : s === '06' ? 'Weekends'
+    : days.length === 1 ? 'Every ' + DAYS[days[0]] : days.map(d => DAYS[d].slice(0, 3)).join(' ');
 }
-function repeat(days) {
-  const s = [...days].sort().join('');
-  if (!s) return 'Once';
-  if (s === '0123456') return 'Every day';
-  if (s === '12345') return 'Weekdays';
-  return days.length === 1 ? 'Every ' + DAYS[days[0]] : [...days].sort().map(d => DAYS[d].slice(0, 3)).join(', ');
+function later({ time, days }, min) {                 // the quiet alarm; after midnight it belongs to the next day
+  const [h, m] = time.split(':').map(Number), t = h * 60 + m + min;
+  return { time:two(Math.floor(t % 1440 / 60)) + ':' + two(t % 60), days:t < 1440 ? days : tidy(days.map(d => (d + 1) % 7)) };
 }
-
-/* ---------- what rings next ---------- */
-const opened = Date.now(), since = {};                // per alarm: times up to here are dealt with
-let trial = null;                                     // a test: { id:'test', due, sound, len, trial:true }
-const done = (id, t) => { since[id] = Math.max(since[id] || 0, t); };
-function dueOf(a, now) {
-  const from = Math.max(since[a.id] || opened, now - LATE);
-  return a.days.length ? upcoming(a.time, a.days, new Date(from)) : a.at > from ? a.at : 0;
-}
-function agenda(now) {                                // coming rings, soonest first, one per moment
-  const l = store.alarms.filter(a => a.on).map(a => ({ id:a.id, due:dueOf(a, now), sound:a.sound, len:a.len })).filter(e => e.due);
-  if (trial) l.push(trial);
-  l.sort((x, y) => x.due - y.due);
-  return l.filter((e, i) => !i || e.due !== l[i - 1].due);
-}
-const soon = (l, now) => l.length > 0 && l[0].due - now < REACH;
-function expire(now) {                                // a once-only alarm switches itself off afterwards
-  for (const a of store.alarms) if (a.on && !a.days.length && !dueOf(a, now)) { a.on = false; delete a.at; save(); }
-}
-function flip(a, on) { a.on = on; delete a.at; since[a.id] = Date.now(); if (on && !a.days.length) a.at = upcoming(a.time, [], new Date()); }
-
-/* ---------- sound files ---------- */
-const raw = {}, ready = {}, busy = {};
-const file = id => 'tones/' + id + '.mp3';
-async function stored(id, anew) {                     // a sound file: the phone's own copy, or from the network, which is then kept
-  let box = null, r = null; try { box = await caches.open(BOX); r = await box.match(file(id)); } catch {}
-  if (r && !anew) return r;
-  try {
-    const x = await fetch(file(id) + (anew ? '?check=' + Date.now() : '')); if (x.status !== 200 || !/audio/.test(x.headers.get('content-type'))) throw Error('no sound');
-    if (box) try { await box.put(file(id), x.clone()); } catch {}
-    return x;
-  } catch (e) { if (r) return r; throw e; }
-}
-const bytes = async (id, anew) => raw[id] && !anew ? raw[id] : (await stored(id, anew)).arrayBuffer();
-function decode(id) {                                 // gives a sound ready to play; at worst the built-in beep
-  if (!busy[id]) busy[id] = (async () => {
-    for (const anew of [false, true]) try {
-      const b = await bytes(id, anew), buf = await new Promise((ok, no) => { const p = ctx.decodeAudioData(b.slice(0), ok, no); if (p && p.catch) p.catch(no); });
-      if (buf.duration < TONE[id].loop + PAD) throw Error('damaged');
-      raw[id] = b; return ready[id] = { buf, from:PAD, loop:TONE[id].loop };
-    } catch {}
-    setTimeout(() => { delete busy[id]; }, 5e3); return beep();   // may be tried again
-  })();
-  return busy[id];
-}
-function beep() {
-  if (!beep.t) {
-    const r = ctx.sampleRate, b = ctx.createBuffer(1, Math.round(r), r), d = b.getChannelData(0), n = Math.round(.09 * r);
-    for (let k = 0; k < 4; k++) for (let i = 0; i < n; i++) {
-      const t = i / r; d[Math.round(k * .13 * r) + i] = (.22 * Math.sin(6.2832 * 1025 * t) + .42 * Math.sin(6.2832 * 2050 * t)) * Math.min(1, t / .004, (.09 - t) / .006);
-    }
-    beep.t = { buf:b, from:0, loop:Math.round(r) / r };
-  }
-  return beep.t;
-}
-function lighten() {                                  // keep only the small files of the alarms that are on: iPhone closes heavy apps first
-  const keep = new Set(store.alarms.filter(a => a.on).map(a => a.sound)); if (trial) keep.add(trial.sound);
-  for (const id of Object.keys(ready)) { delete ready[id]; delete busy[id]; }
-  for (const id of Object.keys(raw)) if (!keep.has(id)) delete raw[id];
-}
-
-/* ---------- sound engine ---------- */
-const AC = window.AudioContext || window.webkitAudioContext;
-const live = new Audio(), bell = new Audio(), hush = [];   // the joined element; a spare; silent clips for iOS 17.2 to 17.6
-let ctx = null, out = null, born = 0, seenT = 0, seenAt = 0, primed = false;
-const play = el => { try { const p = el.play(); if (p) p.catch(() => {}); } catch {} };
-const session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch {} };
-const alive = () => !!ctx && ctx.state !== 'closed' && (CLIPS ? hush.some(q => !q.paused) : !live.paused);
-const settled = now => !!ctx && now - born > 2e3 && ctx.currentTime > .8 && (CLIPS || live.readyState > 1 || live.currentTime > .8);   // the phone has taken the sound path
-const stuck = now => armed && !settled(now) && now - born > 1e4;
-function wav(chan, rate) {                            // samples -> a sound file in memory
-  const n = chan.length, v = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, s) => { for (let i = 0; i < 4; i++) v.setUint8(o + i, s.charCodeAt(i)); };
-  w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-  v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, n * 2, true);
-  for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, chan[i])) * 32767, true);
-  return URL.createObjectURL(new Blob([v.buffer], { type:'audio/wav' }));
-}
-const silence = s => wav(new Float32Array(Math.round(s * 22050)), 22050);
-function boot(anew) {                                 // only inside a tap: after one tap iPhone lets the app make sound later by itself
-  session('playback');
-  if (anew || !alive()) {
-    clearPlans(); try { if (ctx) { const p = ctx.close(); if (p) p.catch(() => {}); } } catch {}
-    ctx = new AC(); out = ctx.createMediaStreamDestination(); live.srcObject = out.stream;
-    born = seenAt = Date.now(); seenT = 0; ctx.onstatechange = () => { if (armed || ring || demo) setTimeout(tick, 60); };
-  }
-  engine(true); play(live);
-  if (CLIPS) {
-    live.pause(); if (!hush.length) for (const s of [.9, .7]) { const q = new Audio(silence(s)); q.loop = true; hush.push(q); }
-    hush.forEach(play);
-  }
-  if (!primed) { primed = true; bell.src = silence(.2); play(bell); }
-}
-function engine(on) {
-  if (!ctx || ctx.state === 'closed' || on === (ctx.state === 'running')) return;
-  try { const p = on ? ctx.resume() : ctx.suspend(); if (p) p.catch(() => {}); } catch {}
-}
-function off() {                                      // nothing to wait for: let the phone put the app to sleep
-  armed = false; dead = 0; clearPlans(); engine(false); live.pause(); hush.forEach(q => q.pause()); session('auto');
-  if (store.armed) { store.armed = null; save(); }
-}
-function cue(t, at, len) {                            // put a sound on the engine's clock: starts at `at`, is over at `at + len`
-  const c = ctx, s = c.createBufferSource(), g = c.createGain(), v = g.gain, r = t.buf.sampleRate, a = Math.round(t.from * r) / r, f = Math.min(.6, len / 3);
-  s.buffer = t.buf; s.loop = true; s.loopStart = a; s.loopEnd = a + Math.round(t.loop * r) / r;
-  v.value = 0; v.setValueAtTime(0, at); v.linearRampToValueAtTime(1, at + f / 3); v.setValueAtTime(1, at + len - f); v.linearRampToValueAtTime(0, at + len - .02);
-  s.connect(g); g.connect(out); s.start(at, a); s.stop(at + len);
-  return { kind:'main', at, len, end:at + len, start() {}, until(e) {       // after an interruption: still over at the right moment
-    this.end = e; try { const n = c.currentTime; v.cancelScheduledValues(n); v.setValueAtTime(1, n); v.setValueAtTime(1, Math.max(n, e - f)); v.linearRampToValueAtTime(0, e - .02); s.stop(e); } catch {}
-  }, kill() {
-    try { const n = c.currentTime; v.cancelScheduledValues(0); v.setTargetAtTime(0, n, .012); s.stop(n + .08); } catch {}
-    setTimeout(() => { try { s.disconnect(); g.disconnect(); } catch {} }, 150);
-  } };
-}
-function spare(t, due, len) {                         // if the engine will not start: a file exactly as long as the ring, so it ends by itself
-  const d = t.buf.getChannelData(0), e = t.buf.numberOfChannels > 1 ? t.buf.getChannelData(1) : d, r = t.buf.sampleRate, step = len > 60 ? 2 : 1, R = r / step;
-  const n = Math.round(len * R), a = Math.round(t.from * r), p = Math.round(t.loop * r), o = new Float32Array(n), f = Math.min(.6, len / 3) * R;
-  for (let i = 0; i < n; i++) { const j = a + i * step % p; o[i] = (d[j] + e[j]) / 2 * Math.min(1, 3 * i / f, (n - i) / f); }
-  const url = wav(o, Math.round(R)); if (spare.now) spare.now.kill(); bell.loop = false; bell.src = url; bell.load();
-  const plan = spare.now = { kind:'spare', len, start() { if (spare.now === plan && bell.paused && !bell.ended) play(bell); }, kill() {
-    clearTimeout(timer); if (spare.now !== plan) return; spare.now = null; bell.pause(); bell.removeAttribute('src'); bell.load(); URL.revokeObjectURL(url);
-  } }, timer = setTimeout(plan.start, Math.max(0, due - Date.now()));
-  return plan;
-}
-
-/* ---------- the alarm ---------- */
-let armed = false, ring = null, demo = null, dead = 0, last = Date.now(), beat = 0;
-const plans = new Map();
-const keyOf = e => e.id + '@' + e.due;
-function clearPlans(keep) { for (const [k, p] of [...plans]) if (!keep || !keep.includes(k)) { p.kill(); plans.delete(k); } }
-function arm() {                                      // only inside a tap
-  const now = Date.now(), l = agenda(now); if (!soon(l, now)) return;
-  if (!armed || !alive() || stuck(now)) try { boot(stuck(now)); } catch { hint = 'It did not start. Tap again.'; return; }
-  armed = true; dead = 0; last = now; hint = ''; note(l[0], now);
-  for (const e of l) if (e.due - now < REACH) bytes(e.sound).then(b => { raw[e.sound] = b; }).catch(() => {});
-}
-function note(ev, now) { beat = now; store.armed = { due:ev.due, beat:now, trial:!!ev.trial }; save(); }   // tells the next start what happened
-function change() {                                   // after a switch, an edit or a test button
-  save(); expire(Date.now()); clearPlans();
-  const now = Date.now(); if (soon(agenda(now), now)) arm(); else if (armed && !ring) off();
-  tick();
-}
-function plan(ev, next, now) {
-  const key = keyOf(ev), len = Math.min(ev.len, next ? (next.due - ev.due) / 1000 : 1e9), wait = ev.due - now;
-  if (!ready[ev.sound]) decode(ev.sound);
-  const t = ready[ev.sound] || (wait < 15e3 ? beep() : null);
-  const flows = ctx.state === 'running' && ctx.currentTime > 0 && now - seenAt < 2500 && (!live.paused || CLIPS && wait > 3e3);
-  let p = plans.get(key);
-  if (t) {
-    const at = ctx.currentTime + Math.max(.03, (ev.due - Date.now()) / 1000), kind = flows ? 'main' : wait < (ring && ring.plan.kind === 'spare' ? 1 : 8e3) ? 'spare' : '';
-    const going = p && (p.kind === 'main' ? ctx.currentTime >= p.at : !bell.paused);
-    if (p && !going && (kind && p.kind !== kind || p.len !== len || p.t !== t || p.kind === 'main' && flows && Math.abs(p.at - at) > .2)) { p.kill(); p = null; plans.delete(key); }
-    if (!p && kind) { p = kind === 'main' ? cue(t, at, len) : spare(t, ev.due, len); p.t = t; plans.set(key, p); }
-  }
-  if (p && wait <= 0) begin(ev, p, len, now);
-}
-function begin(ev, p, len, now) {
-  stopDemo(); if (ring) finish(false, true);
-  const from = now - ev.due < 3e3 ? ev.due : now;
-  ring = { ev, plan:p, from, end:from + len * 1000, hidden:document.hidden, sound:ev.sound };
-  for (const a of store.alarms) if (a.on && dueOf(a, now) === ev.due) done(a.id, ev.due);   // two at the same minute ring once
-  if (ev.trial) trial = null;
-  plans.delete(keyOf(ev)); p.start();
-  const l = agenda(now); if (soon(l, now)) note(l[0], now); else { store.armed = null; save(); }
-}
-function finish(byHand, replaced) {                   // the sound has already ended by itself, unless stopped by hand
-  const r = ring, now = Date.now(); if (!r) return; ring = null;
-  const to = Math.min(now, r.end), heard = r.plan.kind === 'main' ? ctx.currentTime - r.plan.at : spare.now !== r.plan || bell.ended ? 1e9 : bell.currentTime;   // by the player's own clock
-  r.plan.kill();
-  const log = { due:r.ev.due, from:r.from, to, hidden:r.hidden, byHand:!!byHand, ok:heard > (to - r.from) / 2000 - 1.5, gone:r.from };
-  if (r.ev.trial) store.result = log; else { store.log = log; shut = false; if (!log.ok) missed = log; }
-  expire(now); save();
-  if (!replaced) settle();
-}
-function settle() { const now = Date.now(); lighten(); if (!demo && !(armed && soon(agenda(now), now))) off(); draw(); }
-function miss(was) {                                  // it was waiting, and the time went by without a ring
-  const log = { due:was.due, ok:false, gone:was.beat };
-  if (was.trial) { store.result = log; trial = null; } else { store.log = log; shut = false; missed = log; }
-  save(); clearPlans();
-}
-function preview(id) {                                // inside a tap
-  if (demo && demo.id === id) { stopDemo(); return settle(); }
-  stopDemo(); boot(); play(live); const d = demo = { id, end:Date.now() + 2e4, plan:null };
-  decode(id).then(t => { if (demo === d) { d.plan = cue(t, ctx.currentTime + .06, 10); d.end = Date.now() + 10100; } });
-}
-function stopDemo() { if (demo && demo.plan) demo.plan.kill(); demo = null; }
-
-function tick() {
-  const now = Date.now(), gap = now - last; last = now;
-  if (ctx && ctx.currentTime !== seenT) { seenT = ctx.currentTime; seenAt = now; }
-  if (armed || ring || demo) {
-    if (demo && now > demo.end) { stopDemo(); settle(); }
-    if (ring && now > ring.end + 250) finish(false);
-    const w = store.armed; let l = agenda(now);
-    if (armed && w && now - w.due > LATE) { miss({ due:w.due, trial:w.trial, beat:gap > 6e4 ? now - gap : w.beat }); l = agenda(now); if (!soon(l, now)) { off(); l = []; } }
-    const near = l.length > 0 && l[0].due - now < NEAR;
-    if (armed || demo || ring) {                      // stay awake; come back after a call or another app
-      if (CLIPS) { hush.forEach(q => { if (q.paused) play(q); }); if (demo || ring && ring.plan.kind === 'main' || near && l[0].due - now < 4e3) { if (live.paused) play(live); } else if (!live.paused) live.pause(); }
-      else if (live.paused) play(live);
-      engine(near || !!ring || !!demo || !settled(now));
-    }
-    if (armed) {
-      const close = l.filter(e => e.due - now < NEAR); clearPlans(close.map(keyOf));
-      close.forEach((e, i) => plan(e, l[i + 1], now));
-      if (l.length && (now - beat > 6e4 || !store.armed || store.armed.due !== l[0].due) && !(l[0].due <= now)) note(l[0], now);
-      if (ring && ring.plan.kind === 'spare') ring.plan.start();
-      if (ring && ring.plan.kind === 'main' && now - ring.from > 1500 && now - seenAt < 300) {
-        const e = ctx.currentTime + (ring.end - now) / 1000; if (ring.plan.end - e > .3 && e > ctx.currentTime) ring.plan.until(e);
-      }
-      if (ring && ring.plan.kind === 'main' && now - seenAt > 4e3 && ring.end - now > 3e3) {      // the engine broke while ringing
-        ring.plan.kill(); ring.plan = spare(ready[ring.sound] || beep(), now, (ring.end - now) / 1000);
-      }
-      dead = alive() ? 0 : dead || now;
-      if (dead && now - dead > 4e3 && !document.hidden && !ring) { off(); hint = 'A call or another app stopped it.'; }
-    }
-  }
-  if (!document.hidden) draw();
-}
-setInterval(tick, 250);
-for (const el of [live, bell]) el.addEventListener('timeupdate', () => { if (Date.now() - last > 900) tick(); });   // a second timer that iPhone does not slow down
-live.addEventListener('pause', () => { if (armed || ring || demo) setTimeout(tick, 300); });
 
 /* ---------- main screen ---------- */
-let hint = '', shut = false, missed = null, told = '', toldAt = 0;
+let told = '', toldAt = 0;
 const put = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
 const hide = (id, h) => { const e = $(id); if (e.hidden !== h) e.hidden = h; };
+function picture(id, date, rep, quiet) {              // what the Clock's screen must look like; the numbers are the order
+  const [t, half] = clock(date), key = [t, half, rep, quiet].join('|'), el = $(id); if (el.dataset.k === key) return;
+  el.dataset.k = key; let n = 0; const tag = () => `<i class="n">${++n}</i>`, once = rep === 'Never';
+  const time = tag(), day = once ? '' : tag(), sound = tag(), at = n, snooze = tag(), end = tag();
+  el.innerHTML = `<div class="mock"><div class="bar"><span>Cancel</span><b>${once ? 'Add Alarm' : 'Alarm'}</b><span>Save${end}</span></div>
+    <div class="tm"><span>${t}${half ? `<i>${half}</i>` : ''}</span>${time}</div>
+    <div class="box"><div><span>Repeat</span><span${once ? '' : ' class="set"'}>${rep}${day}</span></div><div><span>Label</span><span>Alarm</span></div>
+    <div><span>Sound</span><span class="set">${quiet ? 'None' : 'Pick one'}${sound}</span></div><div><span>Snooze</span><span style="display:flex;align-items:center"><i class="off" role="img" aria-label="off"></i>${snooze}</span></div></div></div>`
+    + (quiet ? `<p class="hint"><i class="n">${at}</i>Tap Sound. Tap <b>Haptics</b>, choose <b>None</b>, go back. Then scroll to the bottom, choose <b>None</b>.</p>`
+      : `<p class="hint"><i class="n">${at}</i>Check that Sound does not say None.</p>`);
+}
 function draw() {
-  const now = Date.now(), l = agenda(now).filter(e => !e.trial), nx = l[0], up = armed && !(dead && now - dead > 1500) && !stuck(now), set = settled(now), near = !!nx && nx.due - now < REACH;
-  for (const li of $('alarms').children) {
-    const a = store.alarms.find(x => x.id === +li.dataset.id); if (!a) continue;
-    clock(li.querySelector('.t'), dateOf(a.time));
-    const w = li.querySelector('.when'), h = li.querySelector('.what'), x = repeat(a.days), y = TONE[a.sound].name + ' · ' + secs(a.len);
-    if (w.textContent !== x) w.textContent = x; if (h.textContent !== y) h.textContent = y;
-    li.className = a.on ? '' : 'no'; li.querySelector('.switch').setAttribute('aria-checked', a.on);
+  const now = Date.now(), p = store.plan, first = store.step !== 2, going = !!store.tryAt && now - store.tryAt < 9e5;
+  $('t1').setAttribute('aria-selected', first); $('t2').setAttribute('aria-selected', !first); hide('s1', !first); hide('s2', first);
+  hide('intro', going); hide('go', going); hide('during', !going);
+  if (first && going) {
+    const at = store.tryAt, s = Math.ceil((at - now) / 1000);
+    picture('a1', new Date(at + 6e4), 'Never', true); picture('b1', new Date(at), 'Never', false);
+    put('count', s > 0 ? 'Rings at ' + say(at) + ', in ' + Math.floor(s / 60) + ':' + two(s % 60) : s > -60 ? 'It rings now.' : 'Did it ring at ' + say(at) + ' and stop?');
+    hide('fix', s > -60); put('then', s > -60 ? 'Lock the phone and wait. It rings 1 minute, then it stops by itself.' : 'Leave it 10 more minutes. It must stay quiet. Then do step 2.');
   }
-  hide('empty', store.alarms.length > 0);
-  hide('start', !near || up);
-  const when = nx ? dayOf(nx.due) + ' ' + say(nx.due) : '';
-  put('status', trial ? 'Test in ' + left(trial.due - now) : near && up ? (set ? 'Ready ✓' : 'Starting…') : nx && !near ? 'Next: ' + when : '');
-  put('note', trial ? 'Lock the phone now.' : near && up ? 'Rings ' + when + '.' + (set ? '\nVolume up, lock the phone, leave it.\nDon’t swipe the app away.' : '')
-    : near ? (hint || stuck(now) ? (hint || 'It did not start. Tap again.') + '\n' : '') + 'Rings ' + when : nx ? 'On ' + dayOf(nx.due - 864e5) + ', open this app and tap Start.' : osm && !installed && !framed ? 'Tap Share, then Add to Home Screen.' : '');
-  put('testState', trial ? left(trial.due - now) : '');
-  const g = store.log, show = g && !shut && now - g.due < 36 * 36e5;
-  hide('last', !show);
-  if (show) put('last', g.ok ? 'Rang ' + say(g.from) + ' ✓  Stopped ' + (g.byHand ? 'by you.' : 'by itself after ' + secs(Math.round((g.to - g.from) / 1000)) + '.') : 'Missed ' + say(g.due));
-  hide('old', !(osm && OS < 18)); if (osm) put('old', 'iPhone software ' + osm[1] + '.' + osm[2] + ' is old. Tap here.');
+  if (!first) {
+    const q = later(p, p.min);
+    put('time', say(dateOf(p.time))); if ($('pick').value !== p.time && document.activeElement !== $('pick')) $('pick').value = p.time;
+    put('dayName', p.days.length === 1 ? DAYS[p.days[0]] : repeat(p.days)); put('minName', mins(p.min)); $('min').value = p.min;
+    for (const b of $('days').children) b.setAttribute('aria-pressed', p.days.includes(+b.dataset.d));
+    picture('a2', dateOf(q.time), repeat(q.days), true); picture('b2', dateOf(p.time), repeat(p.days), false);
+    put('ends', 'That’s all. It rings at ' + say(dateOf(p.time)) + ' for ' + (p.min === 1 ? '1 minute' : p.min + ' minutes') + ', every week by itself. Locked and on silent is fine. This app can stay closed.');
+  }
   put('version', now - toldAt < 5e3 ? told : 'Version ' + VERSION + ' ✓  Updated ' + new Date(mark.at).toLocaleDateString([], { month:'short', day:'numeric' }) + ', ' + say(mark.at));
-  hide('ring', !ring);
-  if (ring) { clock($('ringTime'), new Date(now)); put('ringNote', 'Stops by itself in ' + left(ring.end - now)); }
-  if (!$('sounds').hidden) for (const b of $('list').querySelectorAll('button')) b.setAttribute('aria-checked', b.dataset.s === picking.sound);
-  if (!$('tests').hidden) drawTest(now);
-  if (missed && !ring && $('pop').hidden) {
-    pop(missed.trial ? 'The test did not ring' : 'Missed ' + say(missed.due), 'iPhone stopped the app at ' + say(missed.gone) + '.\nDon’t swipe the app away, and charge the phone more.', [], 'OK'); missed = null;
-  }
 }
-function list() {
-  store.alarms.sort((a, b) => a.time < b.time ? -1 : a.time > b.time ? 1 : a.id - b.id);
-  $('alarms').innerHTML = store.alarms.map(a => `<li data-id="${+a.id}"><button class="open" type="button" aria-label="Edit alarm"><span class="t"></span><span class="when"></span><span class="what"></span></button><button class="switch" type="button" role="switch" aria-label="Alarm on"></button></li>`).join('');
-}
+function step(n) { store.step = n; save(); draw(); $('home').scrollTop = 0; }
+$('t1').addEventListener('click', () => step(1));
+$('t2').addEventListener('click', () => step(2));
+$('steps').addEventListener('keydown', e => { if (/^Arrow(Left|Right)$/.test(e.key)) { step(store.step === 2 ? 1 : 2); $(store.step === 2 ? 't2' : 't1').focus(); } });
+function fresh() { store.tryAt = Math.ceil((Date.now() + SETUP) / 6e4) * 6e4; save(); draw(); }
+$('go').addEventListener('click', fresh);
+$('again').addEventListener('click', () => { fresh(); $('home').scrollTop = 0; });
+$('days').innerHTML = DAYS.map((d, i) => `<button type="button" data-d="${i}" aria-label="${d}">${d.slice(0, 2)}</button>`).join('');
+$('min').innerHTML = MINS.map(n => `<option value="${n}">${mins(n)}</option>`).join('');
+$('pick').addEventListener('click', () => { try { $('pick').showPicker(); } catch {} });
+$('pick').addEventListener('input', () => { const v = $('pick').value.slice(0, 5); if (valid(v)) { store.plan.time = v; save(); draw(); } });
+$('day').addEventListener('click', () => { const show = $('days').hidden; hide('days', !show); $('day').setAttribute('aria-expanded', show); });
+$('days').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  const d = +b.dataset.d, l = store.plan.days, x = l.includes(d) ? l.filter(y => y !== d) : [...l, d];
+  if (x.length) { store.plan.days = tidy(x); save(); draw(); }
+});
+$('min').addEventListener('change', () => { store.plan.min = +$('min').value; save(); draw(); });
 
 /* ---------- sheets ---------- */
-const SHEETS = ['edit', 'tests', 'sounds', 'pop'];
-const anyOpen = () => SHEETS.some(s => !$(s).hidden);
-let back = null;
+const SHEETS = ['sounds', 'how', 'pop'], anyOpen = () => SHEETS.some(s => !$(s).hidden);
+let back = null, yes = null;
 function open(id) { if (!anyOpen()) back = document.activeElement; $(id).hidden = false; const c = $(id).firstElementChild; c.scrollTop = 0; c.focus({ preventScroll:true }); $('home').inert = true; }
 function close(id) {
-  $(id).hidden = true; if (id === 'sounds' && demo) { stopDemo(); settle(); }
+  $(id).hidden = true; if (id === 'sounds') hush();
   if (!anyOpen()) { $('home').inert = false; if (back && back.focus) back.focus({ preventScroll:true }); }
-  draw();
 }
 for (const s of SHEETS) $(s).addEventListener('click', e => { if (s !== 'pop' && e.target === $(s) || e.target.className === 'done') close(s); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { const s = SHEETS.slice(0, 3).reverse().find(x => !$(x).hidden); if (s && $('pop').hidden) close(s); } });
-let yes = null;
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('pop').hidden) { const s = ['how', 'sounds'].find(x => !$(x).hidden); if (s) close(s); } });
 function pop(title, text, items, ok, no, then) {
-  put('popTitle', title); put('popText', text); hide('popText', !text); $('popList').innerHTML = items.map(t => '<li>' + t + '</li>').join(''); hide('popList', !items.length);
+  put('popTitle', title); put('popText', text); $('popList').innerHTML = items.map(t => '<li>' + t + '</li>').join(''); hide('popList', !items.length);
   put('popYes', ok); put('popNo', no || ''); hide('popNo', !no); yes = then || null; open('pop');
 }
 $('popYes').addEventListener('click', () => { const f = yes; close('pop'); if (f) f(); });
 $('popNo').addEventListener('click', () => close('pop'));
 
-/* ---------- edit an alarm ---------- */
-let draft = null, picking = store.test;
-$('days').innerHTML = DAYS.map((d, i) => `<button type="button" data-d="${i}" aria-label="${d}">${d.slice(0, 2)}</button>`).join('');
-$('len').innerHTML = $('testLen').innerHTML = LENS.map(s => `<option value="${s}">${secs(s)}</option>`).join('');
-function form() {
-  clock($('time'), dateOf(draft.time));
-  for (const b of $('days').children) b.setAttribute('aria-pressed', draft.days.includes(+b.dataset.d));
-  put('daysText', repeat(draft.days)); put('soundName', TONE[draft.sound].name); put('lenName', secs(draft.len)); $('len').value = draft.len;
+/* ---------- sounds: listening, and sending one to GarageBand, which can make it an iPhone alarm sound ---------- */
+const file = id => 'tones/' + id + '.m4a', got = {};
+const session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch {} };
+let player = null, playing = '', chosen = '';
+const ICON = { play:'<path d="M7 4.5v15l12-7.5z"/>', stop:'<rect x="6" y="6" width="12" height="12" rx="2"/>' };
+$('list').innerHTML = SOUNDS.map(g => `<h3>${g[0]}</h3><ul>` + g.slice(1).map(([id, name]) => `<li><button class="hear" type="button" data-s="${id}" aria-pressed="false"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"></svg>${name}</button><button class="use" type="button" data-u="${id}" aria-label="Use ${name}">Use</button></li>`).join('') + '</ul>').join('');
+function marks(note) {
+  for (const b of $('list').querySelectorAll('.hear')) { const on = b.dataset.s === playing; b.setAttribute('aria-pressed', on); b.firstElementChild.innerHTML = on ? ICON.stop : ICON.play; }
+  put('soundNote', note || 'Tap to listen. Tap Use to put it in your Clock.');
 }
-function edit(a) {
-  const b = store.alarms[store.alarms.length - 1];
-  draft = a ? Object.assign({}, a, { days:[...a.days] }) : { id:0, time:'08:00', days:[6], sound:b ? b.sound : 'sunrise', len:b ? b.len : 30 };
-  put('eh', a ? 'Edit alarm' : 'New alarm'); hide('remove', !a); $('remove').className = ''; put('remove', 'Delete alarm');
-  $('pick').value = draft.time; form(); open('edit');
+function hush(note) {                                 // stop, and give the iPhone's sound back to other apps
+  playing = ''; if (player) { player.pause(); player.removeAttribute('src'); player.load(); session('auto'); } marks(note);
 }
-$('add').addEventListener('click', () => edit());
-$('alarms').addEventListener('click', e => {
-  const li = e.target.closest('li'); if (!li) return;
-  const a = store.alarms.find(x => x.id === +li.dataset.id);
-  if (e.target.closest('.switch')) { flip(a, !a.on); hint = ''; change(); } else edit(a);
-});
-$('pick').addEventListener('click', () => { try { $('pick').showPicker(); } catch {} });
-$('pick').addEventListener('input', () => { const v = $('pick').value.slice(0, 5); if (valid(v)) { draft.time = v; form(); } });
-$('days').addEventListener('click', e => {
+function listen(id) {                                 // only inside a tap
+  if (playing === id) return hush();
+  if (!player) { player = new Audio(); player.addEventListener('ended', () => hush()); }
+  session('playback'); playing = id; player.src = file(id); marks();
+  player.play().catch(() => { if (playing === id) hush('No internet. Try again later.'); });
+}
+const get = id => got[id] || (got[id] = fetch(file(id)).then(r => { if (!r.ok) throw 0; return r.blob(); })   // always a promise
+  .then(b => new File([b], NAME[id] + '.m4a', { type:'audio/mp4' })).catch(e => { delete got[id]; throw e; }));
+const HELP = $('sendNote').textContent;
+$('list').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
-  const d = +b.dataset.d; draft.days = draft.days.includes(d) ? draft.days.filter(x => x !== d) : [...draft.days, d].sort(); form();
+  if (b.dataset.s) return listen(b.dataset.s);
+  hush(); chosen = b.dataset.u; put('hh', NAME[chosen] + ' in your Clock'); put('sendNote', HELP); get(chosen).catch(() => {}); open('how');
 });
-$('len').addEventListener('change', () => { draft.len = +$('len').value; form(); });
-$('cancel').addEventListener('click', () => close('edit'));
-$('saveAlarm').addEventListener('click', () => {
-  if (!draft.id) draft.id = Math.max(0, ...store.alarms.map(a => a.id)) + 1;
-  flip(draft, true);                                  // saving switches it on, like the iPhone clock
-  store.alarms = [...store.alarms.filter(a => a.id !== draft.id), draft];
-  hint = ''; list(); close('edit'); change();
+$('send').addEventListener('click', async () => {
+  let f; try { f = await get(chosen); } catch { return put('sendNote', 'No internet. Try again later.'); }
+  const o = { files:[f] };
+  if (navigator.canShare && navigator.canShare(o)) {
+    try { await navigator.share(o); put('sendNote', HELP); } catch (e) { put('sendNote', e.name === 'AbortError' ? HELP : 'Tap Send again.'); }
+  } else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 6e4); }
 });
-$('remove').addEventListener('click', () => {
-  if (!$('remove').className) { $('remove').className = 'sure'; put('remove', 'Tap again to delete'); return; }
-  store.alarms = store.alarms.filter(a => a.id !== draft.id); list(); close('edit'); change();
-});
-
-/* ---------- choose a sound ---------- */
-$('list').innerHTML = SOUNDS.map(g => `<h3>${g[0]}</h3>` + g.slice(1).map(([id, name]) => `<button type="button" role="radio" data-s="${id}">${name}<svg viewBox="0 0 24 24" fill="none" stroke="#ff8d7a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 13l5 5L20 6"/></svg></button>`).join('')).join('');
-$('list').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; picking.sound = b.dataset.s; if (picking === draft) form(); else save(); preview(b.dataset.s); draw(); });
-function pickFor(x) { picking = x; open('sounds'); draw(); const b = $('list').querySelector('[aria-checked=true]'); if (b && b.offsetTop > 300) b.scrollIntoView({ block:'center' }); }
-$('openSounds').addEventListener('click', () => pickFor(draft));
-
-/* ---------- test ---------- */
-$('whens').innerHTML = WHENS.map(([s, t]) => `<button type="button" data-w="${s}">${t}</button>`).join('');
-$('openTest').addEventListener('click', () => { open('tests'); draw(); });
-$('testSounds').addEventListener('click', () => pickFor(store.test));
-$('testLen').addEventListener('change', () => { store.test.len = +$('testLen').value; save(); draw(); });
-$('whens').addEventListener('click', e => {
-  const b = e.target.closest('button'); if (!b) return;
-  if (ring) finish(true); store.result = null; hint = '';
-  trial = { id:'test', due:Date.now() + Math.max(600, b.dataset.w * 1000), sound:store.test.sound, len:store.test.len, trial:true }; change();
-});
-$('testStop').addEventListener('click', () => { trial = null; if (store.armed && store.armed.trial) store.armed = null; change(); });
-function drawTest(now) {
-  const r = store.result;
-  put('testSound', TONE[store.test.sound].name); put('testLenName', secs(store.test.len)); if ($('testLen').value !== '' + store.test.len) $('testLen').value = store.test.len;
-  put('testBig', trial ? left(trial.due - now) : !r ? '' : r.ok ? 'It works ✓' : 'Did not ring');
-  put('testSmall', trial ? 'Lock the phone now.' : !r ? 'Turn the volume up first.' : r.ok ? 'Rang ' + exact(r.from) + '\nStopped ' + exact(r.to) + (r.byHand ? ' by you' : '') + (r.hidden ? '\nPhone locked or app closed ✓' : '')
-    : 'iPhone stopped the app at ' + exact(r.gone) + '.');
-  hide('testStop', !trial);
-}
-
-/* ---------- other controls ---------- */
-$('stop').addEventListener('click', () => finish(true));
-$('last').addEventListener('click', () => { shut = true; draw(); });
-$('start').addEventListener('click', () => { hint = ''; draw(); });
-$('old').addEventListener('click', () => pop('Update your iPhone', OS < 16 ? 'Your software (' + osm[1] + '.' + osm[2] + ') may stop the alarm when the phone is locked. Test it first.' : 'On your software (' + osm[1] + '.' + osm[2] + ') iPhone shows a small player. On 18 or newer there is none.', ['Open Settings', 'Tap General', 'Tap Software Update'], 'OK'));
-/* Opened again with alarms on: the first tap anywhere starts them. */
-document.addEventListener('click', e => {
-  if (e.target.closest('.switch,#saveAlarm,#remove,#stop,#testStop,#whens') || armed && alive() && !stuck(Date.now())) return;
-  arm(); tick();
-}, true);
+$('openSounds').addEventListener('click', () => { marks(); open('sounds'); });
 
 /* ---------- updates: the page always comes from the network when online, so a new version shows on the next opening ---------- */
-let mark = read(KEY + '-version'), checked = 0, reg = null;
+let mark = read(KEY + '-version'), checked = 0;
 if (!mark || mark.v !== VERSION) {
   const first = !mark && !before; mark = { v:VERSION, at:Date.now() }; write(KEY + '-version', mark);
-  if (!first) { const l = agenda(Date.now()); pop('App updated ✓', 'Version ' + VERSION, NEWS, soon(l, Date.now()) ? 'OK, start my alarm' : 'OK'); }
+  if (!first) pop('App updated ✓', 'Version ' + VERSION, NEWS, 'OK');
 }
 async function check(byHand) {                        // is there something newer while the app is open?
   if (framed || !byHand && Date.now() - checked < 6e4) return;
@@ -612,32 +351,26 @@ async function check(byHand) {                        // is there something newe
     v = +(/<meta name="version" content="(\d+)">/.exec(await r.text()) || [])[1]; if (!v) throw 0;
   } catch { return byHand && tell('No internet. Try again later.'); }
   let tried = 0; try { tried = +sessionStorage.getItem(KEY + '-tried'); } catch {}
-  if (v > VERSION && !ring && (byHand || !anyOpen() && tried !== v)) pop('New update ready', 'Version ' + v, [], 'Update now', 'Later', () => {
-    try { sessionStorage.setItem(KEY + '-tried', v); } catch {} store.armed = null; save(); location.reload();
+  if (v > VERSION && (byHand || !anyOpen() && tried !== v)) pop('New update ready', 'Version ' + v, [], 'Update now', 'Later', () => {
+    try { sessionStorage.setItem(KEY + '-tried', v); } catch {} location.reload();
   });
   else if (byHand && v <= VERSION) tell('You have the newest version ✓');
 }
 function tell(t) { told = t; toldAt = Date.now(); draw(); }
 $('version').addEventListener('click', () => { tell('Checking…'); check(true); });
-if (!framed && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { updateViaCache:'none' }).then(r => { reg = r; }).catch(() => {});
-setInterval(() => { if (!document.hidden) check(); }, 12e5);
+if (!framed && 'serviceWorker' in navigator) {         // a new sw.js takes over when a page of its version asks for it
+  const sw = navigator.serviceWorker, ask = w => { if (w && w.state === 'installed') w.postMessage(VERSION); }, soon = w => { if (w) w.addEventListener('statechange', () => ask(w)); };
+  sw.register('sw.js', { updateViaCache:'none' }).catch(() => {});
+  sw.ready.then(r => { ask(r.waiting); soon(r.installing); r.addEventListener('updatefound', () => soon(r.installing)); });
+}                                                     // no update() call: with a reload after it, Safari's engine never updates sw.js again
 document.addEventListener('visibilitychange', () => {
-  if (document.hidden) { if (demo) { stopDemo(); settle(); } return; }   // never play on after leaving
-  tick(); check(); if (reg) reg.update().catch(() => {});
+  if (document.hidden) return hush();                 // never play on after leaving
+  draw(); check();
 });
-
-/* ---------- start ---------- */
-const was = store.armed; store.armed = null; delete store.due;
-if (was) {
-  if (opened > was.due || was.trial) { miss(was); missed = Object.assign({ trial:was.trial }, was.trial ? store.result : store.log); }
-  else hint = 'The app was closed at ' + say(was.beat) + '.';
-}
-expire(opened); save(); list(); draw();
-(async () => {                                        // save every sound for use without internet, the needed ones first
-  const ids = store.alarms.map(a => a.sound).concat(Object.keys(TONE)).filter((x, i, l) => l.indexOf(x) === i);
-  for (const id of ids) try { await stored(id); } catch {}
-})();
+setInterval(() => { if (!document.hidden) draw(); }, 500);
+setInterval(() => { if (!document.hidden) check(); }, 12e5);
 setTimeout(check, 4e3);
+save(); marks(); draw();
 }
 </script>
 </body>
