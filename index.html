@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Shabbat Alarm</title>
-<meta name="version" content="8">
+<meta name="version" content="9">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3b0c1d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,37 +19,48 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--bg)}
-body{color:var(--ink);font:17px/1.4 ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation}
+body{color:var(--ink);font:19px/1.4 ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation}
 button,select{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 p,h1,h2,h3{margin:0}
 ul,ol{list-style:none;margin:0;padding:0}
 
-main{height:100%;max-width:440px;margin:auto;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:max(24px,calc(env(safe-area-inset-top) + 10px)) 20px max(14px,env(safe-area-inset-bottom))}
-h1{font-size:min(8.2vw,32px);line-height:1.1}
-#lead{margin-top:6px;color:var(--soft);text-wrap:balance}
-#steps{display:grid;grid-template-columns:2fr 3fr;grid-gap:4px;margin:18px 0 0;padding:4px;border-radius:26px;background:var(--row)}
-#steps button{border-radius:22px;font-weight:600;color:var(--soft);padding:0 6px}
-#steps [aria-selected=true]{background:var(--ink);color:var(--hotink)}
-section>p,#during>p{margin-top:18px}
-.big{width:100%;height:68px;border-radius:34px;font-size:21px;font-weight:700;background:var(--hot);color:var(--hotink)}
-#go{margin-top:20px}
-.after{padding:16px 18px;border-radius:22px;background:var(--row)}
-.after b{color:var(--hot)}
-.after p+p{margin-top:8px}
-.after>button{width:100%;margin-top:14px;height:50px;border-radius:25px;background:var(--bg);color:var(--hot);font-weight:600}
-#during .after,#s2 .after{margin-top:24px}
-#count{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
+main{height:100%;max-width:440px;margin:auto;display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:max(24px,calc(env(safe-area-inset-top) + 10px)) 20px max(14px,env(safe-area-inset-bottom))}
+main>*{flex:none}
+h1{font-size:min(8.6vw,34px);line-height:1.1}
+.big{width:100%;height:68px;border-radius:34px;font-size:22px;font-weight:700;background:var(--hot);color:var(--hotink)}
+.link{display:block;margin:6px auto 0;padding:0 14px;color:var(--soft);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
 
-/* pictures of the iPhone's own "Add Alarm" screen */
-.alarm{margin-top:24px}
-.alarm h2{font-size:19px;margin:0 2px 8px}
-.alarm h2 small{font-size:16px;font-weight:400;color:var(--soft)}
+/* 1. the time */
+#home{margin:auto 0;text-align:center}
+#timeBox{position:relative;display:block;margin:min(4.4vh,30px) 0 10px;padding:min(2.6vh,18px) 0;border-radius:34px;background:var(--row);cursor:pointer}
+#time{display:block;font-size:min(21vw,86px);line-height:1.05;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;white-space:nowrap}
+#time i{font-style:normal;font-size:.42em;letter-spacing:0;margin-left:.2em}
+#home input,#home select{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;font-size:16px;border:0;cursor:pointer}
+#pills{display:grid;grid-template-columns:1fr 1fr;grid-gap:10px}
+#pills>*{position:relative;display:flex;justify-content:center;align-items:center;min-height:54px;padding:0 12px;border-radius:27px;background:var(--row);font-size:18px;font-weight:600}
+#pills>*::after{content:"";flex:none;width:8px;height:8px;margin:-4px 0 0 10px;border:solid var(--soft);border-width:0 2px 2px 0;transform:rotate(45deg)}
+#pills label:focus-within,#timeBox:focus-within{outline:3px solid var(--ink);outline-offset:3px}
+#days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-gap:6px;margin-top:12px}
+#days button{padding:0;height:44px;border-radius:22px;background:var(--row);color:var(--soft);font-size:17px;font-weight:600}
+#days [aria-pressed=true]{background:var(--ink);color:var(--hotink)}
+#go{margin-top:min(4vh,28px)}
+#who{margin-top:18px;color:var(--soft);text-wrap:balance}
+#who b{color:var(--ink)}
+#edit{display:flex;justify-content:center}
+#edit .link{margin:6px 0 0}
+
+/* 2. the two alarms, as pictures of the iPhone's own "Add Alarm" screen */
+#back{margin:-8px 0 4px -10px;padding:0 10px;color:var(--hot);font-weight:600}
+#back::before{content:"";display:inline-block;width:10px;height:10px;margin:0 6px 1px 2px;border:solid;border-width:0 0 3px 3px;transform:rotate(45deg)}
+#what{margin-top:4px;font-size:21px;font-weight:600;color:var(--hot)}
+#where{margin-top:12px}
+#pic{margin-top:14px}
 .mock{border-radius:22px;background:#1c1c1e;color:#fff;padding:12px 14px 14px;font-family:-apple-system,system-ui,sans-serif}
 .mock div{display:flex;justify-content:space-between;align-items:center}
-.mock .bar{font-size:16px;color:#ff9f0a}
-.mock .bar b{color:#fff;font-weight:600}
-.mock .tm{justify-content:center;padding:12px 0 14px}
+.mock .top{font-size:16px;color:#ff9f0a}
+.mock .top b{color:#fff;font-weight:600}
+.mock .tm{justify-content:center;padding:10px 0 12px}
 .mock .tm span{font-size:min(13.5vw,54px);line-height:1.1;font-weight:500;font-variant-numeric:tabular-nums;white-space:nowrap}
 .mock .tm span i{font-style:normal;font-size:.5em;margin-left:.25em}
 .mock .box{display:block;border-radius:12px;background:#2c2c2e}
@@ -61,26 +72,28 @@ section>p,#during>p{margin-top:18px}
 .n{flex:none;display:inline-grid;place-items:center;width:24px;height:24px;margin-left:9px;border-radius:12px;background:var(--hot);color:var(--hotink);font:700 14px/1 -apple-system,system-ui,sans-serif;vertical-align:1px}
 .off{display:inline-block;position:relative;width:48px;height:28px;border-radius:14px;background:#5b5b60}
 .off::after{content:"";position:absolute;left:2px;top:2px;width:24px;height:24px;border-radius:12px;background:#fff}
-.hint{margin-top:10px;padding-left:36px;position:relative}
-.hint .n{position:absolute;left:0;top:0;margin:0}
-.hint+.hint{margin-top:6px}
+#hint{margin-top:12px;padding-left:36px;position:relative;font-size:17px}
+#hint .n{position:absolute;left:0;top:0;margin:0}
+#next,#newTime{margin-top:18px}
+#late{margin-top:18px}
 
-.rows{margin-top:18px;border-radius:22px;background:var(--row);overflow:hidden}
-.rows>*{position:relative;width:100%;display:flex;justify-content:space-between;align-items:center;min-height:54px;padding:0 18px;text-align:left}
+/* 3. all set */
+#count{margin-top:10px;font-size:min(17vw,68px);line-height:1.1;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#said{margin-top:8px}
+#line{margin-top:14px;color:var(--soft)}
+#ok{margin-top:24px}
+.rows{margin-top:20px;border-radius:22px;background:var(--row);overflow:hidden}
+.rows>*{width:100%;display:flex;justify-content:space-between;align-items:center;min-height:60px;padding:8px 18px;text-align:left}
 .rows>*+*{border-top:1px solid var(--bg)}
-.rows>:focus-visible,.rows>:focus-within{outline:3px solid var(--ink);outline-offset:-4px;border-radius:22px}
-.rows b{font-weight:500;color:var(--soft);margin-left:12px;text-align:right}
-.rows b::after{content:"";display:inline-block;width:8px;height:8px;margin:0 2px 2px 10px;border:solid var(--soft);border-width:2px 2px 0 0;transform:rotate(45deg)}
-.rows i{font-style:normal}
-.rows select,.rows input{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;font-size:16px;border:0;cursor:pointer}
-#days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-gap:6px;padding:12px 14px}
-#days button{padding:0;height:44px;border-radius:22px;background:var(--bg);color:var(--soft);font-weight:600}
-#days [aria-pressed=true]{background:var(--hot);color:var(--hotink)}
-#more{margin-top:28px}
-footer{margin-top:14px;text-align:center}
+.rows>:focus-visible{outline-offset:-4px;border-radius:22px}
+.rows b{flex:none;margin-right:14px;font-size:26px;font-weight:600;font-variant-numeric:tabular-nums}
+.rows span{flex:1;color:var(--soft)}
+.rows b+span{text-align:right}
+.rows>*::after{content:"";flex:none;width:8px;height:8px;margin:0 2px 0 12px;border:solid var(--soft);border-width:2px 2px 0 0;transform:rotate(45deg)}
+footer{margin-top:auto;padding-top:16px;text-align:center}
 .small{font-size:14px;color:var(--soft);min-height:44px;padding:0 10px}
 
-.sheet{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2;background:rgba(26,4,12,.8);display:flex;align-items:flex-end;justify-content:center}
+.sheet{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2;background:rgba(26,4,12,.8);display:flex;align-items:flex-end;justify-content:center;font-size:17px}
 #how{z-index:3}
 #pop{z-index:4;align-items:center;padding:20px}
 .card{width:100%;max-width:480px;max-height:92%;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:28px 28px 0 0;background:var(--row);padding:14px 20px max(24px,env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.8,.2,1);outline:0}
@@ -105,52 +118,50 @@ header{position:-webkit-sticky;position:sticky;top:-14px;z-index:1;display:flex;
 #popList{margin:14px 0 0;text-align:left}
 #popList li{position:relative;padding:5px 0 5px 28px}
 #popList li::before{content:"";position:absolute;left:5px;top:11px;width:13px;height:6px;border:solid var(--hot);border-width:0 0 3px 3px;transform:rotate(-45deg)}
+#popList.dots li::before{left:9px;top:14px;width:8px;height:8px;border:0;border-radius:4px;background:var(--hot)}
 #popYes{height:58px;margin-top:22px}
 #popNo{width:100%;margin-top:6px;color:var(--soft)}
+@media(max-width:350px){#pills>*{padding:0 6px;font-size:16px}.mock .box div{padding:0 10px;font-size:15px}.rows>*{padding:8px 14px;font-size:17px}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<main id="home">
-  <h1>Shabbat Alarm</h1>
-  <p id="lead">Your iPhone’s own Clock rings. This app shows you what to set, one time.</p>
-  <div id="steps" role="tablist" aria-label="Steps">
-    <button id="t1" type="button" role="tab" aria-controls="s1">1. Try it</button>
-    <button id="t2" type="button" role="tab" aria-controls="s2">2. Every Shabbat</button>
-  </div>
-
-  <section id="s1" role="tabpanel" aria-labelledby="t1">
-    <p id="intro">You make 2 alarms in the Clock app. They ring in 5 minutes, so you see that it works.</p>
-    <button id="go" class="big" type="button">Try it now</button>
-    <div id="during" hidden>
-      <p>Open the <b>Clock</b> app. Tap <b>Alarms</b>, then <b>+</b>. Make these 2 alarms:</p>
-      <div class="alarm"><h2>The quiet one <small>stops the other one</small></h2><div id="a1"></div></div>
-      <div class="alarm"><h2>The one you hear</h2><div id="b1"></div></div>
-      <div class="after">
-        <p id="count" role="status"></p>
-        <p id="then"></p>
-        <p id="fix" hidden>It did not stop? On the quiet one, Sound and Haptics must both say None, and Snooze must be off.</p>
-        <p>Too quiet? In Settings, tap Sounds &amp; Haptics and slide Ringtone and Alerts up.</p>
-        <button id="again" type="button">Give me new times</button>
-      </div>
-    </div>
+<main id="app">
+  <section id="home">
+    <h1>Shabbat Alarm</h1>
+    <label id="timeBox"><span id="time"></span><input id="pick" type="time" aria-label="Time"></label>
+    <div id="pills"><button id="day" type="button" aria-expanded="false" aria-controls="days"></button><label><span id="minName"></span><select id="min" aria-label="Rings for"></select></label></div>
+    <div id="days" role="group" aria-label="Days" hidden></div>
+    <button id="go" class="big" type="button"></button>
+    <p id="who">It rings from your iPhone’s own <b>Clock</b> app. You set it there one time.</p>
+    <button id="try" class="link" type="button">Test it today first</button>
+    <div id="edit"><button id="cancel" class="link" type="button">Cancel</button><button id="del" class="link" type="button">Delete</button></div>
   </section>
 
-  <section id="s2" role="tabpanel" aria-labelledby="t2">
-    <div class="rows">
-      <label><span>Time</span><b id="time"></b><input id="pick" type="time" aria-label="Time"></label>
-      <button id="day" type="button" aria-expanded="false" aria-controls="days"><span>Day</span><b id="dayName"></b></button>
-      <div id="days" role="group" aria-label="Days" hidden></div>
-      <label><span>Rings for</span><b id="minName"></b><select id="min" aria-label="Rings for"></select></label>
+  <section id="make" hidden>
+    <button id="back" type="button">Back</button>
+    <h1 id="title"></h1>
+    <p id="what"></p>
+    <div id="copy">
+      <p id="where"></p>
+      <div id="pic"></div>
+      <p id="hint"></p>
+      <button id="next" class="big" type="button">I saved it</button>
     </div>
-    <p>In the <b>Clock</b> app, tap your 2 test alarms and change them to this. No test alarms? Tap <b>+</b> and make them.</p>
-    <div class="alarm"><h2>The quiet one <small>stops the other one</small></h2><div id="a2"></div></div>
-    <div class="alarm"><h2>The one you hear</h2><div id="b2"></div></div>
-    <div class="after"><p id="ends"></p><p>Another alarm? Change the time here and make 2 more.</p><p>After you update your iPhone, do step 1 again.</p></div>
+    <div id="late"><p id="lateText"></p><button id="newTime" class="big" type="button">Give me a new time</button></div>
   </section>
 
-  <div id="more" class="rows"><button id="openSounds" type="button"><span>Piano, oud, kanun sounds</span><b></b></button></div>
-  <footer><button id="version" class="small" type="button"></button></footer>
+  <section id="done" hidden>
+    <h1 id="head" role="status"></h1>
+    <p id="count"></p>
+    <p id="said"></p>
+    <div id="mine" class="rows"></div>
+    <p id="line"></p>
+    <button id="ok" class="big" type="button">Yes, set the real one</button>
+    <button id="no" class="link" type="button">No</button>
+    <div id="more" class="rows"><button id="add" type="button"><span>Add another alarm</span></button><button id="openSounds" type="button"><span>Oud, kanun, piano sounds</span></button></div>
+  </section>
+  <footer id="foot"><button id="version" class="small" type="button"></button></footer>
 </main>
 
 <div id="sounds" class="sheet" role="dialog" aria-modal="true" aria-labelledby="sh" hidden><div class="card" tabindex="-1">
@@ -167,7 +178,7 @@ header{position:-webkit-sticky;position:sticky;top:-14px;z-index:1;display:flex;
     <li><i class="n">2</i>Tap Send here, then choose GarageBand.<button id="send" class="big" type="button">Send</button><p id="sendNote" role="status">GarageBand is not in the list? Choose Save to Files. Then open Files, hold the sound, tap Share, GarageBand.</p></li>
     <li><i class="n">3</i>In GarageBand, tap the arrow at the top left, then <b>My Songs</b>.</li>
     <li><i class="n">4</i>Hold your finger on the new song. Tap <b>Share</b>, <b>Ringtone</b>, <b>Export</b>.</li>
-    <li><i class="n">5</i>In the Clock, tap the alarm you hear, then <b>Sound</b>. Your sound is near the top.</li>
+    <li><i class="n">5</i>In the Clock, tap your <b id="howTime"></b> alarm, then <b>Sound</b>. Your sound is near the top.</li>
   </ol>
 </div></div>
 
@@ -183,12 +194,13 @@ header{position:-webkit-sticky;position:sticky;top:-14px;z-index:1;display:flex;
    iPhone's sound in silence. That stopped the music of other apps, and once another app had the sound, the alarm did not
    ring. Safari has no way to share the sound while waiting. So the iPhone's own Clock rings: a normal alarm, and a second
    one without sound or vibration that takes over a minute later and so ends the first. That works locked, on silent and
-   with nothing open. Never play anything here except a sound the user has just tapped. */
+   with nothing open. Never play anything here except a sound the user has just tapped.
+   The quiet alarm is made first: the Clock gives a new alarm the last sound that was chosen, which must not stay "None". */
 const $ = id => document.getElementById(id);
 const VERSION = +document.querySelector('meta[name=version]').content;
-const NEWS = ['Your iPhone’s own Clock rings now, not this app', 'Music works again: no more silent sound', 'Set it one time: start with step 1'];
+const NEWS = ['Much simpler: pick the time, then 2 small steps', 'It rings from your iPhone’s own Clock app', 'After that you can forget this app'];
 const KEY = 'shabbat-alarm', DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-const MINS = [1, 2, 3, 5, 10], SETUP = 5 * 6e4;        // ring lengths; time to make two alarms by hand
+const MINS = [1, 2, 3, 5, 10], SETUP = 6 * 6e4;        // ring lengths; time to make two test alarms by hand
 const SOUNDS = [
   ['Piano', ['sunrise', 'Sunrise'], ['scales', 'Piano scales'], ['waltz', 'Piano waltz'], ['grand', 'Deep piano']],
   ['Oud and kanun', ['oud', 'Oud'], ['bayat', 'Oud, slow'], ['ouddance', 'Oud dance'], ['kanun', 'Kanun'], ['kanunruns', 'Kanun scales'], ['duet', 'Oud and kanun']],
@@ -198,16 +210,26 @@ const SOUNDS = [
 const NAME = {}; for (const g of SOUNDS) for (const [id, name] of g.slice(1)) NAME[id] = name;
 const framed = (() => { try { return self !== top; } catch { return true; } })();
 
-/* ---------- saved data: { plan:{ time:'08:00', days:[6], min:1 }, step, tryAt }; earlier versions had alarms:[{ time, days }] ---------- */
+/* ---------- saved data ----------
+   plan:   { time:'08:00', days:[6], min:1 }   what is being set up now
+   screen: 'home' (time), 'one' (quiet alarm), 'two' (the one that rings), 'done'
+   mine:   [plan]                              the alarms the user has saved in the Clock
+   old:    plan or null                        a pair that is already in the Clock and must be changed; i: its place in mine, or -1
+   test:   time of a test ring, or 0 */
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const valid = t => /^([01]\d|2[0-3]):[0-5]\d$/.test(t);
 const tidy = d => Array.isArray(d) ? [0, 1, 2, 3, 4, 5, 6].filter(x => d.includes(x)) : [];
-const before = read(KEY), store = before && typeof before === 'object' && !Array.isArray(before) ? before : {};
-const past = Array.isArray(store.alarms) ? store.alarms.filter(a => a && valid(a.time)) : [store];
-const plan = Object.assign({}, store.plan || past.find(a => tidy(a.days).includes(6)) || past[0]);
-store.plan = { time:valid(plan.time) ? plan.time : '08:00', days:tidy(plan.days).length ? tidy(plan.days) : [6], min:MINS.includes(plan.min) ? plan.min : 1 };
-for (const k of ['armed', 'log', 'result', 'test', 'due', 'on', 'time', 'sound']) delete store[k];
+const neat = p => ({ time:p && valid(p.time) ? p.time : '08:00', days:p && tidy(p.days).length ? tidy(p.days) : [6], min:p && MINS.includes(p.min) ? p.min : 1 });
+const before = read(KEY), had = before && typeof before === 'object' && !Array.isArray(before) ? before : {};
+const past = Array.isArray(had.alarms) ? had.alarms.filter(a => a && valid(a.time)) : [had];                     // versions 1 to 7
+const store = {
+  plan:neat(had.plan || past.find(a => tidy(a.days).includes(6)) || past[0]), screen:['one', 'two', 'done'].includes(had.screen) ? had.screen : 'home',
+  mine:Array.isArray(had.mine) ? had.mine.map(neat) : [], old:null, i:-1, test:+had.test || 0 };
+if (Array.isArray(had.alarms)) store.alarms = had.alarms;
+if (had.old && valid(had.old.time)) { store.old = Object.assign(neat(had.old), { days:tidy(had.old.days) }); store.i = store.mine[had.i] ? had.i : -1; }
+if (store.test && Date.now() - store.test > 432e5) { store.test = 0; store.screen = 'home'; }                      // a test from yesterday
+if (store.screen === 'done' && !store.test && !store.mine.length) store.screen = 'home';
 const save = () => write(KEY, store);
 
 /* ---------- time ---------- */
@@ -218,62 +240,80 @@ function clock(date) {                                // [ '8:00', 'AM' ], or [ 
   return [parts.filter(p => p.type !== 'dayPeriod').map(p => p.value).join('').trim(), half ? half.value : ''];
 }
 const dateOf = time => { const [h, m] = time.split(':').map(Number); return new Date(2026, 0, 3, h, m); };
-const say = d => clock(d).join(' ').trim();
-const mins = n => n + ' min';
+const say = time => clock(dateOf(time)).join(' ').trim();
+const html = (t, tag) => { const [a, b] = clock(dateOf(t)); return a + (b ? `<${tag}>${b}</${tag}>` : ''); };
 function repeat(days) {                               // the same words the Clock app uses
   const s = days.join('');
   return !s ? 'Never' : s === '0123456' ? 'Every Day' : s === '12345' ? 'Weekdays' : s === '06' ? 'Weekends'
     : days.length === 1 ? 'Every ' + DAYS[days[0]] : days.map(d => DAYS[d].slice(0, 3)).join(' ');
 }
-function later({ time, days }, min) {                 // the quiet alarm; after midnight it belongs to the next day
+function quiet({ time, days, min }) {                 // the alarm that ends the ring; after midnight it belongs to the next day
   const [h, m] = time.split(':').map(Number), t = h * 60 + m + min;
   return { time:two(Math.floor(t % 1440 / 60)) + ':' + two(t % 60), days:t < 1440 ? days : tidy(days.map(d => (d + 1) % 7)) };
 }
+const trial = t => { const d = new Date(t); return { time:two(d.getHours()) + ':' + two(d.getMinutes()), days:[], min:1 }; };
+const job = () => store.test ? trial(store.test) : store.plan;
 
-/* ---------- main screen ---------- */
+/* ---------- screens ---------- */
 let told = '', toldAt = 0;
 const put = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent = t; };
+const rich = (id, t) => { const e = $(id); if (e.dataset.k !== t) { e.dataset.k = t; e.innerHTML = t; } };
 const hide = (id, h) => { const e = $(id); if (e.hidden !== h) e.hidden = h; };
-function picture(id, date, rep, quiet) {              // what the Clock's screen must look like; the numbers are the order
-  const [t, half] = clock(date), key = [t, half, rep, quiet].join('|'), el = $(id); if (el.dataset.k === key) return;
-  el.dataset.k = key; let n = 0; const tag = () => `<i class="n">${++n}</i>`, once = rep === 'Never';
-  const time = tag(), day = once ? '' : tag(), sound = tag(), at = n, snooze = tag(), end = tag();
-  el.innerHTML = `<div class="mock"><div class="bar"><span>Cancel</span><b>${once ? 'Add Alarm' : 'Alarm'}</b><span>Save${end}</span></div>
-    <div class="tm"><span>${t}${half ? `<i>${half}</i>` : ''}</span>${time}</div>
-    <div class="box"><div><span>Repeat</span><span${once ? '' : ' class="set"'}>${rep}${day}</span></div><div><span>Label</span><span>Alarm</span></div>
-    <div><span>Sound</span><span class="set">${quiet ? 'None' : 'Pick one'}${sound}</span></div><div><span>Snooze</span><span style="display:flex;align-items:center"><i class="off" role="img" aria-label="off"></i>${snooze}</span></div></div></div>`
-    + (quiet ? `<p class="hint"><i class="n">${at}</i>Tap Sound. Tap <b>Haptics</b>, choose <b>None</b>, go back. Then scroll to the bottom, choose <b>None</b>.</p>`
-      : `<p class="hint"><i class="n">${at}</i>Check that Sound does not say None.</p>`);
-}
+const picture = (a, no) => {                          // what the Clock's screen must look like; the numbers are the order
+  let n = 0; const tag = () => `<i class="n">${++n}</i>`, once = !a.days.length, time = tag(), day = once ? '' : tag(), sound = tag(), at = n, snooze = tag(), end = tag();
+  rich('pic', `<div class="mock"><div class="top"><span>Cancel</span><b>${store.old ? 'Edit' : 'Add'} Alarm</b><span>Save${end}</span></div>
+    <div class="tm"><span>${html(a.time, 'i')}</span>${time}</div>
+    <div class="box"><div><span>Repeat</span><span${once ? '' : ' class="set"'}>${repeat(a.days)}${day}</span></div><div><span>Label</span><span>Alarm</span></div>
+    <div><span>Sound</span><span class="set">${no ? 'None' : 'Pick one'}${sound}</span></div><div><span>Snooze</span><span style="display:flex;align-items:center"><i class="off" role="img" aria-label="off"></i>${snooze}</span></div></div></div>`);
+  rich('hint', `<i class="n">${at}</i>` + (no ? 'Tap Sound. Tap <b>Haptics</b>, then <b>None</b>. Go back. Scroll down to the end, tap <b>None</b>.' : 'Tap Sound and pick one you like. <b>Not None.</b>'));
+};
 function draw() {
-  const now = Date.now(), p = store.plan, first = store.step !== 2, going = !!store.tryAt && now - store.tryAt < 9e5;
-  $('t1').setAttribute('aria-selected', first); $('t2').setAttribute('aria-selected', !first); hide('s1', !first); hide('s2', first);
-  hide('intro', going); hide('go', going); hide('during', !going);
-  if (first && going) {
-    const at = store.tryAt, s = Math.ceil((at - now) / 1000);
-    picture('a1', new Date(at + 6e4), 'Never', true); picture('b1', new Date(at), 'Never', false);
-    put('count', s > 0 ? 'Rings at ' + say(at) + ', in ' + Math.floor(s / 60) + ':' + two(s % 60) : s > -60 ? 'It rings now.' : 'Did it ring at ' + say(at) + ' and stop?');
-    hide('fix', s > -60); put('then', s > -60 ? 'Lock the phone and wait. It rings 1 minute, then it stops by itself.' : 'Leave it 10 more minutes. It must stay quiet. Then do step 2.');
-  }
-  if (!first) {
-    const q = later(p, p.min);
-    put('time', say(dateOf(p.time))); if ($('pick').value !== p.time && document.activeElement !== $('pick')) $('pick').value = p.time;
-    put('dayName', p.days.length === 1 ? DAYS[p.days[0]] : repeat(p.days)); put('minName', mins(p.min)); $('min').value = p.min;
+  const now = Date.now(), s = store.screen, t = store.test, p = job(), q = quiet(p);
+  hide('home', s !== 'home'); hide('make', s !== 'one' && s !== 'two'); hide('done', s !== 'done'); hide('foot', s !== 'home' && s !== 'done');
+  if (s === 'home') {
+    const e = store.i >= 0; rich('time', html(p.time, 'i')); if ($('pick').value !== p.time && document.activeElement !== $('pick')) $('pick').value = p.time;
+    put('day', p.days.length === 1 ? DAYS[p.days[0]] : repeat(p.days)); put('minName', 'Rings ' + p.min + ' min'); $('min').value = p.min;
     for (const b of $('days').children) b.setAttribute('aria-pressed', p.days.includes(+b.dataset.d));
-    picture('a2', dateOf(q.time), repeat(q.days), true); picture('b2', dateOf(p.time), repeat(p.days), false);
-    put('ends', 'That’s all. It rings at ' + say(dateOf(p.time)) + ' for ' + (p.min === 1 ? '1 minute' : p.min + ' minutes') + ', every week by itself. Locked and on silent is fine. This app can stay closed.');
+    put('go', e ? 'Change my alarm' : 'Set my alarm'); hide('try', e); hide('edit', !e && !store.mine.length); hide('del', !e);
   }
-  put('version', now - toldAt < 5e3 ? told : 'Version ' + VERSION + ' ✓  Updated ' + new Date(mark.at).toLocaleDateString([], { month:'short', day:'numeric' }) + ', ' + say(mark.at));
+  if (s === 'one' || s === 'two') {
+    const no = s === 'one', late = !!t && now > t - 1e4, old = store.old && say(no ? quiet(store.old).time : store.old.time);
+    put('title', no ? 'Alarm 1 of 2' : 'Alarm 2 of 2'); put('what', no ? 'It has no sound. It only stops the other one.' : 'This is the one that rings.'); picture(no ? q : p, no);
+    rich('where', old ? `In the <b>Clock</b> app, tap your <b>${old}</b> alarm. Make it look like this:` : no ? 'Open the <b>Clock</b> app. Tap <b>Alarms</b>, then <b>+</b>. Make it look like this:' : 'In the Clock, tap <b>+</b> again. Make it look like this:');
+    hide('copy', late); hide('late', !late); if (late) put('lateText', 'It is too late now for ' + say(p.time) + '.');
+  }
+  if (s === 'done') {
+    const l = t ? Math.ceil((t - now) / 1000) : 0, wait = !!t && l > 0, rings = !!t && l <= 0 && l > -60, asks = !!t && l <= -60;
+    put('head', wait ? 'Lock the phone now' : rings ? 'It rings now' : asks ? 'Did it ring and stop?' : 'All set ✓');
+    hide('count', !wait); if (wait) put('count', Math.floor(l / 60) + ':' + two(l % 60));
+    put('said', wait ? 'It rings at ' + say(p.time) + ' and stops at ' + say(q.time) + '. Silent is fine.' : rings ? 'It stops at ' + say(q.time) + '.' : asks ? 'At ' + say(p.time) + ', for 1 minute.' : 'Your iPhone’s Clock rings by itself:');
+    hide('mine', !!t); if (!t) rich('mine', store.mine.map((m, i) => `<button type="button" data-i="${i}" aria-label="Change ${say(m.time)}, ${repeat(m.days)}"><b>${say(m.time)}</b><span>${repeat(m.days)}</span></button>`).join(''));
+    hide('line', !!t); put('line', 'Locked and on silent is fine. Just don’t power it off. You don’t need to open this app again.'); hide('ok', !asks); hide('no', !asks); hide('more', !!t);
+  }
+  put('version', now - toldAt < 5e3 ? told : 'Version ' + VERSION + ' ✓  Updated ' + new Date(mark.at).toLocaleDateString([], { month:'short', day:'numeric' }) + ', ' + clock(new Date(mark.at)).join(' ').trim());
 }
-function step(n) { store.step = n; save(); draw(); $('home').scrollTop = 0; }
-$('t1').addEventListener('click', () => step(1));
-$('t2').addEventListener('click', () => step(2));
-$('steps').addEventListener('keydown', e => { if (/^Arrow(Left|Right)$/.test(e.key)) { step(store.step === 2 ? 1 : 2); $(store.step === 2 ? 't2' : 't1').focus(); } });
-function fresh() { store.tryAt = Math.ceil((Date.now() + SETUP) / 6e4) * 6e4; save(); draw(); }
-$('go').addEventListener('click', fresh);
-$('again').addEventListener('click', () => { fresh(); $('home').scrollTop = 0; });
+function go(screen, more) { Object.assign(store, more, { screen }); save(); draw(); $('app').scrollTop = 0; }
+const test = () => go('one', { test:Math.ceil((Date.now() + SETUP) / 6e4) * 6e4 });
+$('go').addEventListener('click', () => go('one', { test:0 }));
+$('try').addEventListener('click', test);
+$('newTime').addEventListener('click', test);
+$('back').addEventListener('click', () => store.screen === 'two' ? go('one') : go('home', store.test ? { test:0, old:null } : {}));
+$('next').addEventListener('click', () => {
+  if (store.screen === 'one') return go('two');
+  if (store.test) return go('done');
+  const m = store.mine; if (store.i >= 0) m[store.i] = neat(store.plan); else m.push(neat(store.plan));
+  m.sort((a, b) => a.time < b.time ? -1 : 1); go('done', { old:null, i:-1 });
+});
+$('ok').addEventListener('click', () => go('one', { old:trial(store.test), test:0 }));                              // the test alarms become the real ones
+$('no').addEventListener('click', () => pop('Look in the Clock', '', ['Both alarms are on (green)', 'Alarm 1: Sound says None, and Haptics says None', 'Alarm 2: Sound does not say None', 'Both: Snooze is off', 'Volume: Settings, Sounds &amp; Haptics, slide Ringtone and Alerts up'], 'Test again', 'Close', () => { store.old = trial(store.test); test(); }));
+$('mine').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { const i = +b.dataset.i; go('home', { plan:neat(store.mine[i]), old:neat(store.mine[i]), i }); } });
+$('add').addEventListener('click', () => go('home', { old:null, i:-1 }));
+$('cancel').addEventListener('click', () => go('done', { old:null, i:-1 }));
+$('del').addEventListener('click', () => {
+  const o = store.old; pop('Delete ' + say(o.time) + '?', 'In the Clock app, delete ' + say(o.time) + ' and ' + say(quiet(o).time) + ' too.', [], 'Delete', 'Cancel', () => { store.mine.splice(store.i, 1); go(store.mine.length ? 'done' : 'home', { old:null, i:-1 }); });
+});
 $('days').innerHTML = DAYS.map((d, i) => `<button type="button" data-d="${i}" aria-label="${d}">${d.slice(0, 2)}</button>`).join('');
-$('min').innerHTML = MINS.map(n => `<option value="${n}">${mins(n)}</option>`).join('');
+$('min').innerHTML = MINS.map(n => `<option value="${n}">${n} min</option>`).join('');
 $('pick').addEventListener('click', () => { try { $('pick').showPicker(); } catch {} });
 $('pick').addEventListener('input', () => { const v = $('pick').value.slice(0, 5); if (valid(v)) { store.plan.time = v; save(); draw(); } });
 $('day').addEventListener('click', () => { const show = $('days').hidden; hide('days', !show); $('day').setAttribute('aria-expanded', show); });
@@ -287,15 +327,15 @@ $('min').addEventListener('change', () => { store.plan.min = +$('min').value; sa
 /* ---------- sheets ---------- */
 const SHEETS = ['sounds', 'how', 'pop'], anyOpen = () => SHEETS.some(s => !$(s).hidden);
 let back = null, yes = null;
-function open(id) { if (!anyOpen()) back = document.activeElement; $(id).hidden = false; const c = $(id).firstElementChild; c.scrollTop = 0; c.focus({ preventScroll:true }); $('home').inert = true; }
+function open(id) { if (!anyOpen()) back = document.activeElement; $(id).hidden = false; const c = $(id).firstElementChild; c.scrollTop = 0; c.focus({ preventScroll:true }); $('app').inert = true; }
 function close(id) {
   $(id).hidden = true; if (id === 'sounds') hush();
-  if (!anyOpen()) { $('home').inert = false; if (back && back.focus) back.focus({ preventScroll:true }); }
+  if (!anyOpen()) { $('app').inert = false; if (back && back.focus) back.focus({ preventScroll:true }); }
 }
 for (const s of SHEETS) $(s).addEventListener('click', e => { if (s !== 'pop' && e.target === $(s) || e.target.className === 'done') close(s); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('pop').hidden) { const s = ['how', 'sounds'].find(x => !$(x).hidden); if (s) close(s); } });
 function pop(title, text, items, ok, no, then) {
-  put('popTitle', title); put('popText', text); $('popList').innerHTML = items.map(t => '<li>' + t + '</li>').join(''); hide('popList', !items.length);
+  put('popTitle', title); put('popText', text); hide('popText', !text); $('popList').innerHTML = items.map(t => '<li>' + t + '</li>').join(''); hide('popList', !items.length); $('popList').className = no ? 'dots' : '';
   put('popYes', ok); put('popNo', no || ''); hide('popNo', !no); yes = then || null; open('pop');
 }
 $('popYes').addEventListener('click', () => { const f = yes; close('pop'); if (f) f(); });
@@ -326,7 +366,7 @@ const HELP = $('sendNote').textContent;
 $('list').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.s) return listen(b.dataset.s);
-  hush(); chosen = b.dataset.u; put('hh', NAME[chosen] + ' in your Clock'); put('sendNote', HELP); get(chosen).catch(() => {}); open('how');
+  hush(); chosen = b.dataset.u; put('hh', NAME[chosen] + ' in your Clock'); put('howTime', say((store.mine[0] || store.plan).time)); put('sendNote', HELP); get(chosen).catch(() => {}); open('how');
 });
 $('send').addEventListener('click', async () => {
   let f; try { f = await get(chosen); } catch { return put('sendNote', 'No internet. Try again later.'); }

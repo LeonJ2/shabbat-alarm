@@ -2,14 +2,18 @@
 
 A Home Screen web app for iPhone: https://leonj2.github.io/shabbat-alarm/
 
-For an alarm that rings every Shabbat morning and stops by itself, on silent, with the phone locked and no app open. The iPhone's own Clock does the ringing. The app shows exactly what to set there: first a test a few minutes ahead, then every week.
+For an alarm that rings every Shabbat morning and stops by itself, on silent, with the phone locked and no app open. The iPhone's own Clock does the ringing. The app asks for the time, then shows the two alarms to make in the Clock, one screen each. A test a few minutes ahead is optional.
 
 ## How it works
 
 Two alarms in the Clock app, both with Snooze off:
 
-1. The one you hear: a normal alarm, for example 8:00, every Saturday.
-2. The quiet one, a minute (or more) later: Sound None and Haptics None. When it starts, it takes over and ends the first one. That is why the shortest ring is one minute.
+1. The quiet one, for example 8:01, every Saturday: Sound None and Haptics None. When it starts, it takes over and ends the other one. That is why the shortest ring is one minute.
+2. The one that rings, at 8:00.
+
+The quiet one is made first, because the Clock gives every new alarm the sound that was chosen last. If that stayed None, the user's next alarm would be silent.
+
+A web page cannot make these alarms. The Shortcuts app can create alarms, but its action has no setting for the sound, so it cannot make the quiet one.
 
 This is a known trick, not something Apple promises. People report that it works on iOS 18 and one that it stopped on iOS 26, so the app says to do the test again after an iPhone update.
 
