@@ -1,11 +1,10 @@
-// Pages come from the network when online, so a new upload reaches every phone by itself; offline uses the saved copy.
-// Raise V with every upload (an open app notices it). Raise M only when sounds or icons change.
-const V = 'shabbat-alarm-app-6', M = 'shabbat-alarm-media-2';
-const APP = ['./', 'app.css', 'app.js', 'manifest.webmanifest'];
-const MEDIA = ['icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png', ...['sunrise', 'chimes', 'harp', 'bright', 'classic'].map(s => `sounds/${s}-30.mp3`)];
-const fresh = u => new Request(u, { cache: 'no-cache' });
+// Makes the app work without internet. Online, the page always comes from the network, so a new version shows on the next opening.
+// Raise V when this file changes. Raise M (and BOX in index.html) only when a sound or an icon changes.
+const V = 'shabbat-alarm-app-7', M = 'shabbat-alarm-media-3';
+const ICONS = ['icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
+const fresh = u => new Request(u, { cache: 'no-store' });
 self.addEventListener('install', e => e.waitUntil((async () => {
-  await (await caches.open(V)).addAll(APP.map(fresh));
+  await (await caches.open(V)).addAll(['./', 'manifest.webmanifest'].map(fresh));
   await self.skipWaiting();
 })()));
 self.addEventListener('activate', e => e.waitUntil((async () => {
@@ -17,16 +16,17 @@ self.addEventListener('activate', e => e.waitUntil((async () => {
 })()));
 self.addEventListener('fetch', e => {
   const r = e.request, u = new URL(r.url);
-  if (r.method !== 'GET' || r.headers.has('range') || u.origin !== location.origin) return;
+  if (r.method !== 'GET' || r.headers.has('range') || u.origin !== location.origin || u.searchParams.has('check')) return;
   const name = u.pathname.slice(new URL(self.registration.scope).pathname.length);
-  if (MEDIA.includes(name)) return e.respondWith((async () => {   // saved the first time it is used; the app loads every sound at start
+  if (ICONS.includes(name) || name.startsWith('tones/')) return e.respondWith((async () => {
     const c = await caches.open(M), hit = await c.match(name); if (hit) return hit;
     const x = await fetch(r); if (x.status === 200) e.waitUntil(c.put(name, x.clone())); return x;
   })());
-  const key = r.mode === 'navigate' ? './' : name;
-  if (!APP.includes(key)) return;
+  const page = r.mode === 'navigate';
+  if (!page && name !== 'manifest.webmanifest') return;
+  const key = page ? './' : name;
   e.respondWith((async () => {
-    const c = await caches.open(V), net = fetch(fresh(u.origin + u.pathname)).then(x => { if (!x.ok) throw 0; return x; });
+    const c = await caches.open(V), net = fetch(fresh(new URL(key, self.registration.scope) + '?t=' + Date.now())).then(x => { if (!x.ok) throw 0; return x; });
     net.then(x => c.put(key, x.clone())).catch(() => {});
     const slow = new Promise((_, no) => setTimeout(no, 3000));
     try { return (await Promise.race([net, slow])).clone(); } catch { return await c.match(key) || net; }
