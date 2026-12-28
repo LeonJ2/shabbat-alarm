@@ -2,6 +2,7 @@ name: iphone
 on:
   push:
     branches: [iphone-test]
+    paths: [RUN-IPHONE]          # raise the number in this file to start the test
 permissions: { contents: read }
 concurrency: { group: "iphone-${{ github.sha }}", cancel-in-progress: false }
 jobs:
