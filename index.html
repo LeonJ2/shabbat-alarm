@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Shabbat Alarm</title>
-<meta name="version" content="14">
+<meta name="version" content="15">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3b0c1d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -96,10 +96,7 @@ h3{font-size:17px}
 #testNow{min-height:172px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:10px}
 #testBig{font-size:24px;font-weight:700;color:var(--hot);font-variant-numeric:tabular-nums}
 #testSmall{white-space:pre-line}
-#vol ol{margin:0 0 18px;padding-left:24px;font-size:18px;line-height:1.5}
-.ask{margin:22px 0 12px;text-align:center;font-size:20px;font-weight:700}
-.two{display:grid;grid-template-columns:1fr 1fr;grid-gap:10px}
-.two button{height:56px;border-radius:28px;background:var(--bg);font-weight:700}
+#remindText{margin:0 0 20px;font-size:18px;line-height:1.5;white-space:pre-line}
 #heard{display:grid;grid-template-columns:1fr 1fr;grid-gap:10px;width:100%;margin-top:12px}
 #heard button{height:52px;border-radius:26px;background:var(--bg);font-weight:700}
 #heard #yes{background:var(--hot);color:var(--hotink)}
@@ -127,7 +124,7 @@ h3{font-size:17px}
   <p id="last" role="status" hidden></p>
   <ul id="alarms" aria-label="Alarms"></ul>
   <p id="empty" hidden>No alarms. Tap + to add one.</p>
-  <div class="rows"><button id="volume" type="button"><span>Volume</span><b id="volumeState"></b></button><button id="openTest" type="button"><span>Test</span><b id="testState"></b></button></div>
+  <div class="rows"><button id="volume" type="button"><span>Check volume</span><b id="volumeState"></b></button><button id="openRemind" type="button"><span>Friday reminder</span><b id="remindState"></b></button><button id="openTest" type="button"><span>Test</span><b id="testState"></b></button></div>
   <footer>
     <button id="start" class="big" type="button" hidden>Turn on</button>
     <p id="status"></p>
@@ -161,12 +158,10 @@ h3{font-size:17px}
   <div id="list" role="radiogroup" aria-labelledby="sh"></div>
 </div></div>
 
-<div id="vol" class="sheet" role="dialog" aria-modal="true" aria-labelledby="vh" hidden><div class="card" tabindex="-1">
-  <header><h2 id="vh">Volume</h2><button class="done" type="button">Done</button></header>
-  <ol><li>Tap Play 1. Turn the volume low.</li><li>Tap Play 2. Turn the volume all the way up.</li><li>Tap Play 1 again.</li></ol>
-  <div class="two"><button id="play1" type="button"></button><button id="play2" type="button"></button></div>
-  <p class="ask">Is 1 still low, and 2 loud?</p>
-  <div class="two"><button id="own" type="button">Yes</button><button id="notOwn" type="button">No</button></div>
+<div id="remind" class="sheet" role="dialog" aria-modal="true" aria-labelledby="rh" hidden><div class="card" tabindex="-1">
+  <header><h2 id="rh">Friday reminder</h2><button class="done" type="button">Done</button></header>
+  <p id="remindText"></p>
+  <button id="remindGo" class="big" type="button"></button>
 </div></div>
 
 <div id="pop" class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="popTitle" hidden><div class="card" tabindex="-1">
@@ -200,7 +195,7 @@ h3{font-size:17px}
    Never set navigator.mediaSession and never connect anything to ctx.destination while waiting: both bring a player. */
 const $ = id => document.getElementById(id);
 const VERSION = +document.querySelector('meta[name=version]').content;
-const NEWS = ['The alarm is louder again', 'New: Volume. Try it once, the alarm may get its own volume'];
+const NEWS = ['New: Friday reminder, 4 PM. It comes even if the app is closed', 'Check volume: hear the alarm, set the volume'];
 const KEY = 'shabbat-alarm', BOX = 'shabbat-alarm-media-5';
 const MIN = 6e4, HOUR = 36e5;
 const LAST = 6e3, EARLY = 30e3, TIGHT = 20 * MIN, HOLD = 4 * HOUR, REACH = 26 * HOUR;   // see above
@@ -236,7 +231,7 @@ const tidy = d => Array.isArray(d) ? [0, 1, 2, 3, 4, 5, 6].filter(x => d.include
 const before = read(KEY), had = before && typeof before === 'object' && !Array.isArray(before) ? before : {};
 const mine = 'way' in had, thing = o => mine && o && typeof o === 'object' && +o.due > 0 ? o : null;     // saved by this version or a later one?
 const inClock = !mine && (Array.isArray(had.mine) && had.mine.length > 0 || +had.step > 1);              // versions 8 and 9: alarms made in the Clock app
-const store = { alarms:bring(had), armed:thing(had.armed), log:thing(had.log), result:thing(had.result), way:[1, 2].includes(had.way) ? had.way : 0, sure:had.sure === true, route:ROUTES.includes(had.route) ? had.route : ROUTES[0], deaf:+had.deaf || 0, call:typeof had.call === 'boolean' ? had.call : undefined };
+const store = { alarms:bring(had), armed:thing(had.armed), log:thing(had.log), result:thing(had.result), way:[1, 2].includes(had.way) ? had.way : 0, sure:had.sure === true, route:ROUTES.includes(had.route) ? had.route : ROUTES[0], deaf:+had.deaf || 0, push:had.push && +had.push.at > 0 && typeof had.push.code === 'string' ? { at:+had.push.at, code:had.push.code } : null };
 const save = () => write(KEY, store);
 function bring(o) {                                   // the alarms of any version before
   const list = (Array.isArray(o.alarms) ? o.alarms : [{ time:valid(o.time) ? o.time : '08:00', days:[6], on:!!o.on, sound:o.sound }])
@@ -389,12 +384,8 @@ function feed(on) {                                   // silence for the joined 
   } catch {}
 }
 const valve = on => { try { for (const t of out.stream.getAudioTracks()) if (t.enabled !== on) t.enabled = on; } catch {} };   // shut: the phone's output stops, and the element goes on as if it played, so the app stays awake
-/* iPhone may keep a volume of its own for calls. In call mode ("play-and-record"; the microphone is never opened) the alarm uses that one, so quiet
-   videos do not make it quiet. Only after the user has heard on the Volume page that it works, and only when the sound is taken while the app is open. */
-let line = null;                                      // the Volume page tries: 'playback' or CALL
-const CALL = 'play-and-record', kind = () => line || (store.call && !document.hidden ? CALL : 'playback');
 function take(now, fresh) {                           // hold
-  tries = steady ? 1 : tries + 1; mode = 'hold'; got = asked = now; steady = false; kicked = !document.hidden; base = ctx.currentTime; session(kind()); feed(true); valve(true);
+  tries = steady ? 1 : tries + 1; mode = 'hold'; got = asked = now; steady = false; kicked = !document.hidden; base = ctx.currentTime; session('playback'); feed(true); valve(true);
   if (!fresh && !flows(now)) engine(false); awake().forEach(q => { q.pause(); play(q); }); engine(true);
 }
 function share(now) {                                 // soft
@@ -421,7 +412,7 @@ function boot() {                                     // only inside a tap: afte
   spin = true; ctx.onstatechange = () => { if (armed || ring || demo) setTimeout(tick, 60); };
 }
 function wake(now, hold) {                            // only inside a tap
-  const fresh = !alive() || stuck(now); session(hold ? kind() : 'ambient'); if (fresh) boot();
+  const fresh = !alive() || stuck(now); session(hold ? 'playback' : 'ambient'); if (fresh) boot();
   if (clips()) {
     if (!hush.length) for (const s of [.9, .7]) { const q = new Audio(silence(s)); q.loop = true; q.addEventListener('pause', felt); hush.push(q); }
     if (fresh) { play(live); live.pause(); }
@@ -614,8 +605,9 @@ function draw() {
   put('status', trial ? 'Test in ' + left(trial.due - now) : !nx || !up ? '' : far && store.way > 0 ? 'Next: ' + when : steady || mode === 'hold' ? 'Ready ✓' : 'Starting…');
   put('note', trial ? 'Lock the phone now.' : nx && up ? far && store.way > 0 ? eve : 'Rings ' + when + (far ? '.\nDon’t swipe the app away.\n' + eve : '.\nVolume up. Lock the phone.\nDon’t swipe the app away.')
     : osm && !installed && !framed ? 'First tap Share, then Add to Home Screen.' : nx ? (hint || (stuck(now) ? 'It did not start. Tap again.' : 'Tap it once.')) + '\nThen it rings ' + when + '.' : store.alarms.length ? 'All alarms are off.' : '');
-  put('volumeState', store.call ? 'Own volume ✓' : store.call === false ? '' : 'Try it');
-  if (!$('vol').hidden) for (const b of ['play1', 'play2']) put(b, demo && demo.line === LINES[b] ? 'Stop' : b === 'play1' ? 'Play 1' : 'Play 2');
+  put('volumeState', demo && !anyOpen() ? 'Press volume up' : 'Listen');
+  put('remindState', { off:'Off', wait:'Not finished', stop:'Stopped', on:'On ✓' }[reminder(now)]);
+  if (!$('remind').hidden) drawRemind(now);
   put('testState', trial ? left(trial.due - now) : '');
   const g = store.log, show = g && !shut && now - g.due < 36 * HOUR;
   hide('last', !show);
@@ -638,12 +630,12 @@ function list() {
 }
 
 /* ---------- sheets ---------- */
-const SHEETS = ['edit', 'tests', 'sounds', 'vol', 'pop'];
+const SHEETS = ['edit', 'tests', 'sounds', 'remind', 'pop'];
 const anyOpen = () => SHEETS.some(s => !$(s).hidden);
 let back = null, yes = null;
 function open(id) { if (!anyOpen()) back = document.activeElement; $(id).hidden = false; const c = $(id).firstElementChild; c.scrollTop = 0; c.focus({ preventScroll:true }); $('home').inert = true; }
 function close(id) {
-  $(id).hidden = true; if ((id === 'sounds' || id === 'vol') && demo) { stopDemo(); settle(); } if (id === 'vol') rejoin();
+  $(id).hidden = true; if (id === 'sounds' && demo) { stopDemo(); settle(); }
   if (!anyOpen()) { $('home').inert = false; if (back && back.focus) back.focus({ preventScroll:true }); }
   draw();
 }
@@ -704,19 +696,48 @@ $('openSounds').addEventListener('click', () => { open('sounds'); draw(); const 
 
 /* ---------- test: rings like the next alarm ---------- */
 $('whens').innerHTML = WHENS.map(([s, t]) => `<button type="button" data-w="${s}">${t}</button>`).join('');
-const LINES = { play1:'playback', play2:CALL };
-$('volume').addEventListener('click', () => { open('vol'); draw(); });
-for (const b of ['play1', 'play2']) $(b).addEventListener('click', () => {
-  const same = demo && demo.line === LINES[b], n = agenda(Date.now()).find(e => !e.trial), was = !!demo; stopDemo(); if (same) return settle();
-  const go = () => { if ($('vol').hidden) return; rest = 0; preview(n ? n.sound : 'sunrise'); demo.line = line; draw(); };
-  line = LINES[b]; if (was && alive()) setTimeout(go, 200); else go();       // the sound before fades out first
-});
-$('own').addEventListener('click', () => { store.call = true; save(); close('vol'); pop('The alarm has its own volume ✓', 'Now test it: tap Test, 1 min, and lock the phone.', [], 'OK'); });
-$('notOwn').addEventListener('click', () => { store.call = false; save(); close('vol'); pop('Not on this phone', 'Then turn the volume up on Friday, while a sound plays.', [], 'OK'); });
-function rejoin() {                                   // the Volume page is closed: wait again in the way that was chosen, when the last sound has died away
-  if (!line) return; line = null;
-  setTimeout(() => { if (armed && mode === 'hold' && !ring && !demo && !line && !document.hidden) take(Date.now(), false); }, REST + 300);
+$('volume').addEventListener('click', () => { const n = agenda(Date.now()).find(e => !e.trial); preview(demo ? demo.id : n ? n.sound : 'sunrise'); draw(); });     // while it plays, the buttons of the phone change the right volume
+
+/* ---------- Friday reminder ----------
+   A real notification, sent by .github/workflows/reminder.yml, so it comes although the app was swiped away. The app makes the key and the address of
+   this phone. Together they are the code that the user saves once as the secret PHONE on GitHub. Nobody else can send with it, and it says nothing about the user.
+   store.push: { key, at };  heardAt: when the last one came, written down by sw.js */
+let heardAt = 0, unsub = false;
+const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+const friday = now => { const d = new Date(now); d.setHours(16, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 2) % 7); if (d > now) d.setDate(d.getDate() - 7); return +d; };       // the last one that should have come
+function reminder(now) {
+  if (!store.push || unsub || !canPush() || Notification.permission !== 'granted') return 'off';
+  if (!(heardAt > store.push.at)) return 'wait'; const f = friday(now); return f > store.push.at && now - f > 3 * HOUR && heardAt < f - HOUR ? 'stop' : 'on';
 }
+async function lookRemind() {
+  try { const r = await caches.has('alarm-notes') && await (await caches.open('alarm-notes')).match('pushed'); if (r) heardAt = +await r.text() || 0; } catch {}
+  try { if (store.push && canPush()) unsub = !await (await navigator.serviceWorker.ready).pushManager.getSubscription(); } catch {}
+  draw();
+}
+function drawRemind(now) {
+  const w = reminder(now), no = !canPush() || !installed && osm, bad = !no && Notification.permission === 'denied';
+  put('remindText', no ? 'Open the app from your Home Screen first.' : bad ? 'iPhone blocks it.\nOpen Settings, Notifications, Shabbat Alarm, and allow it.'
+    : w === 'off' ? 'Every Friday at 4 PM: “Open the app, volume up.”\nIt comes even if the app is closed.' : w === 'wait' ? 'One more step. Tap Copy, then paste the code on GitHub.'
+    : w === 'stop' ? 'The last one did not come. Tap Copy and paste the code on GitHub again.' : 'It works ✓\nLast one: ' + new Date(heardAt).toLocaleDateString([], { weekday:'long' }) + ' ' + say(heardAt));
+  put('remindGo', w === 'off' ? 'Turn on' : told2 > now ? 'Copied ✓' : 'Copy'); hide('remindGo', no || bad || w === 'on');
+}
+let told2 = 0;
+$('openRemind').addEventListener('click', () => { open('remind'); lookRemind(); });
+$('remindGo').addEventListener('click', async () => {
+  if (reminder(Date.now()) === 'off') {
+    try {
+      if (await Notification.requestPermission() !== 'granted') return draw();
+      const pair = await crypto.subtle.generateKey({ name:'ECDSA', namedCurve:'P-256' }, true, ['sign']), open1 = await crypto.subtle.exportKey('raw', pair.publicKey), pm = (await navigator.serviceWorker.ready).pushManager;
+      const was = await pm.getSubscription(); if (was) await was.unsubscribe();
+      const sub = await pm.subscribe({ userVisibleOnly:true, applicationServerKey:new Uint8Array(open1) });
+      store.push = { at:Date.now(), code:JSON.stringify({ sub:sub.toJSON(), open:b64(open1), key:(await crypto.subtle.exportKey('jwk', pair.privateKey)).d, zone:Intl.DateTimeFormat().resolvedOptions().timeZone }) }; unsub = false; save();
+    } catch (e) { pop('It did not turn on', 'Try again, with internet.\n' + e.name, [], 'OK'); }
+    return draw();
+  }
+  try { await navigator.clipboard.writeText(store.push.code); told2 = Date.now() + 4e3; } catch { pop('Copy did not work', 'Try again.', [], 'OK'); } draw();
+});
+setTimeout(lookRemind, 0); document.addEventListener('visibilitychange', () => { if (!document.hidden) lookRemind(); });
 $('openTest').addEventListener('click', () => { open('tests'); draw(); });
 function test(s) {                                    // inside a tap
   const a = agenda(Date.now()).find(e => !e.trial) || store.alarms[0] || { sound:'sunrise', len:30 };

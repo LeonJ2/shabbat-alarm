@@ -19,7 +19,7 @@ iPhone cannot wake a web app. So the app is opened and tapped once, and then sta
 Known limits:
 
 - It cannot ring if the app is swiped away, if the phone is switched off or restarted, or if iPhone closes the app to free memory. The app says so when it is opened again. So: open it once on Friday, after all music and videos, and look for "Ready ✓".
-- A web app cannot read or change the phone's volume. `louder()` makes the sounds strong. The Volume page lets the user try the sound type "play-and-record" (the microphone is never opened): Safari then uses the phone's call mode, which may have a volume of its own. It is used only after the user said that it works, and only when the sound is taken while the app is open. In Apple's simulator it rings with the phone locked; whether a real iPhone keeps the volumes apart has not been measured.
+- A web app cannot read or change the phone's volume. `louder()` makes the sounds strong, and "Check volume" plays the alarm, because only then the phone's buttons change the right volume. Version 14 tried the phone's call mode ("play-and-record") for a volume of its own: on the user's iPhone it followed the normal volume.
 - An alarm during a phone call rings after the call.
 - If iPhone refuses to give the sound back to an app in the background after music or a call, the app must be opened once more before the ring. Whether a real iPhone does this has not been measured.
 - iPhone software older than 18 may show a small player.
@@ -31,6 +31,10 @@ Known limits:
 - Version 7 waited with the sound taken all the time and took it back from other apps. That stopped people's music, and afterwards the alarm did not ring.
 - Versions 8 and 9 let the iPhone's own Clock ring. The user does not want that: this app has to ring by itself.
 - Version 10 rang well, but buzzed after each ring until the app was opened.
+
+## Friday reminder
+
+`.github/workflows/reminder.yml` sends a web push on Fridays at 4 PM, on the clock of the phone, with `tools/remind.js`. It arrives although the app was swiped away. The app makes the key and the address of the phone; the user saves both once as the repository secret `PHONE`. To test: run the workflow by hand. The app shows "Stopped" if a Friday went by without one.
 
 ## Files
 

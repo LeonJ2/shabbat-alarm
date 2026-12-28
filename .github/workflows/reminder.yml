@@ -1,0 +1,41 @@
+# Friday, 4 PM on the clock of the phone: "Open the app, volume up". GitHub starts timed jobs late or drops some, so they start twice an hour (from Israel to California), and the first one waits for the exact minute.
+name: reminder
+on:
+  schedule:
+    - cron: '13,43 10-23 * * 5'
+  workflow_dispatch:
+permissions:
+  actions: write
+  contents: read
+concurrency: { group: reminder }
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env: { PHONE: '${{ secrets.PHONE }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm install --no-save --ignore-scripts --prefix tools web-push@3.6.7
+      - name: Test
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          [ -n "$PHONE" ] || { echo "The secret PHONE is not there yet"; exit 1; }
+          node tools/remind.js send test
+      - id: when
+        if: github.event_name == 'schedule'
+        run: |
+          echo "wait=$(node tools/remind.js when)" >> "$GITHUB_OUTPUT"; echo "day=$(date -u +%F)" >> "$GITHUB_OUTPUT"
+      - id: done
+        if: github.event_name == 'schedule' && steps.when.outputs.wait != 'no'
+        uses: actions/cache/restore@v4
+        with: { path: sent, key: 'sent-${{ steps.when.outputs.day }}' }
+      - id: send
+        if: github.event_name == 'schedule' && steps.when.outputs.wait != 'no' && steps.done.outputs.cache-hit != 'true'
+        run: sleep ${{ steps.when.outputs.wait }}; node tools/remind.js send; date > sent
+      - if: steps.send.outcome == 'success'
+        uses: actions/cache/save@v4
+        with: { path: sent, key: 'sent-${{ steps.when.outputs.day }}' }
+      - name: Stay switched on (GitHub stops timed jobs after 60 quiet days)
+        if: always()
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/reminder.yml/enable" || true
+        env: { GH_TOKEN: '${{ github.token }}' }
