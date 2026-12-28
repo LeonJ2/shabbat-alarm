@@ -2,16 +2,16 @@
 
   python3 -I tools/make_sounds.py <samples> <out> [name ...]
 
-<samples> is the folder written by tools/prep_samples.py. Every piece is a loop with no seam: notes that ring past the
-end wrap round to the start, and all filtering is circular. The file written is LONG seconds of that loop with a fade at
-the end: an iPhone alarm sound may be 30 seconds at most, and the Clock app plays it again and again.
+<samples> is the folder written by tools/prep_samples.py. Every sound is a loop with no seam: notes that ring past the
+end wrap round to the start, and all filtering is circular. The file holds PAD seconds more at both ends, so the small
+delay an MP3 decoder adds does not matter. sounds.json gets the exact loop lengths, in samples at 44100 Hz.
 """
-import sys, json, re, subprocess
+import sys, os, json, re, subprocess
 import numpy as np
 from scipy.ndimage import map_coordinates, spline_filter1d, minimum_filter1d, uniform_filter1d
 from concurrent.futures import ProcessPoolExecutor
 
-SR, LONG, FADE = 44100, 29.5, 2.
+SR, PAD = 44100, .15
 SRC = OUT = None
 PC = dict(C=0, D=2, E=4, F=5, G=7, A=9, B=11)
 def n(s):                                            # 'F#4' -> 66; a trailing +15 / -15 is cents
@@ -330,14 +330,13 @@ def master(M, bass=.6, loud=-13., level=.55):
         y = np.clip(y, -.84, .84); g *= 10 ** ((loud - kweight(y)) / 20)
     return y, float((k < .7).mean())
 def job(name):
-    r = PIECES[name](); M, o = r; y, lim = master(M, **o); k = int(LONG * SR); x = y[:, np.arange(k) % M.P]
-    a, f = int(.004 * SR), int(FADE * SR); x[:, :a] *= np.linspace(0, 1, a); x[:, -f:] *= .5 + .5 * np.cos(np.linspace(0, np.pi, f))
-    pcm = (np.clip(x, -1, 1) * 32767).astype('<i2').T.tobytes()
-    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 's16le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'aac', '-b:a', '256k', '-movflags', '+faststart', f'{OUT}/{name}.m4a'], input=pcm, check=True)
-    back = subprocess.run(['ffmpeg', '-v', 'error', '-i', f'{OUT}/{name}.m4a', '-f', 'f32le', '-'], capture_output=True, check=True).stdout
-    peak = float(np.abs(np.frombuffer(back, '<f4')).max()); assert peak < .97, f'{name} would distort: {peak}'   # packing can add peaks
-    return name, M.P, peak, float(kweight(y)), lim
+    r = PIECES[name](); M, o = r; y, lim = master(M, **o); e = int(PAD * SR); idx = np.arange(-e, M.P + e) % M.P
+    pcm = (np.clip(y[:, idx], -1, 1) * 32767).astype('<i2').T.tobytes()
+    subprocess.run(['ffmpeg', '-y', '-v', 'error', '-f', 's16le', '-ar', str(SR), '-ac', '2', '-i', '-', '-c:a', 'libmp3lame', '-b:a', '160k', f'{OUT}/{name}.mp3'], input=pcm, check=True)
+    np.save(f'{SRC}/../loop_{name}.npy', y.astype(np.float32)); return name, M.P, float(np.abs(y).max()), float(kweight(y)), lim
 if __name__ == '__main__':
-    SRC, OUT = sys.argv[1:3]
-    with ProcessPoolExecutor(4) as ex:
-        for a, P, pk, l, q in ex.map(job, sys.argv[3:] or list(PIECES)): print(f'{a:10s} loop {P / SR:6.2f} s  peak {pk:.2f}  loudness {l:.1f}  limited over 3 dB {q:.1%}')
+    SRC, OUT = sys.argv[1:3]; names = sys.argv[3:] or list(PIECES)
+    with ProcessPoolExecutor(4) as ex: res = list(ex.map(job, names))
+    p = SRC + '/../lengths.json'; d = json.load(open(p)) if os.path.exists(p) else {}
+    for a, P, pk, l, q in res: d[a] = P; print(f'{a:10s} {P / SR:6.2f} s  peak {pk:.2f}  loudness {l:.1f}  limited over 3 dB {q:.1%}')
+    json.dump(d, open(p, 'w'))

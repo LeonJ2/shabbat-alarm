@@ -2,34 +2,34 @@
 
 A Home Screen web app for iPhone: https://leonj2.github.io/shabbat-alarm/
 
-For an alarm that rings every Shabbat morning and stops by itself, on silent, with the phone locked and no app open. The iPhone's own Clock does the ringing. The app asks for the time, then shows the two alarms to make in the Clock, one screen each. A test a few minutes ahead is optional.
+Alarms with their own time, days, sound and ring length (10 seconds to 5 minutes). Each one stops by itself and comes back every week.
 
-## How it works
+## How it rings with the phone locked
 
-Two alarms in the Clock app, both with Snooze off:
+iPhone cannot wake a web app. So the app is opened and tapped once, and then stays open in the background. The comment at the top of the script in `index.html` explains how; read it before changing anything about sound. In short:
 
-1. The quiet one, for example 8:01, every Saturday: Sound None and Haptics None. When it starts, it takes over and ends the other one. That is why the shortest ring is one minute.
-2. The one that rings, at 8:00.
+- While waiting, nothing plays and other apps keep their music. The app takes the sound only when nobody is listening (the phone was asleep and the alarm is less than 4 hours away), for a short test, or 30 seconds before the ring. If another app or a call wants the sound, the app lets go at once.
+- The first time, until the app has seen that iPhone lets it wait like that, it takes the sound from 26 hours before the ring. Music that plays at the moment of the tap stops once, and can be started again.
+- If a test or an alarm did not ring, the app changes the way it waits by itself, says so, and shows a short code. `state()` in the script explains the code.
 
-The quiet one is made first, because the Clock gives every new alarm the sound that was chosen last. If that stayed None, the user's next alarm would be silent.
+Known limits:
 
-A web page cannot make these alarms. The Shortcuts app can create alarms, but its action has no setting for the sound, so it cannot make the quiet one.
+- It cannot ring if the app is swiped away, if the phone is switched off or restarted, or if iPhone closes the app to free memory. The app says so when it is opened again. So: open it once on Friday and look for "Ready ✓".
+- The volume must be up.
+- An alarm during a phone call rings after the call.
+- iPhone software older than 18 may show a small player.
+- It is tested in Chromium, in WebKitGTK, on a model of the iPhone's sound rules and in Apple's simulator. None of these can prove how a real, locked iPhone behaves for a whole night.
 
-This is a known trick, not something Apple promises. People report that it works on iOS 18 and one that it stopped on iOS 26, so the app says to do the test again after an iPhone update.
+## What did not work before
 
-## Why the app does not ring by itself
-
-iPhone cannot wake a web app. Up to version 7 the app stayed awake by holding the iPhone's sound in silence. That stopped the music of other apps, and once another app had the sound, the alarm did not ring. Safari has no way to share the sound while waiting, so do not go back to it. The app only plays a sound that was just tapped, and lets go of it afterwards.
-
-## Own sounds in the Clock
-
-An iPhone alarm sound may be 30 seconds long at most, so the files in `tones/` are. The app sends one to GarageBand (free, by Apple), which exports it as a ringtone. Then it is in the Clock's list of sounds.
+- Version 7 waited with the sound taken all the time and took it back from other apps. That stopped people's music, and afterwards the alarm did not ring.
+- Versions 8 and 9 let the iPhone's own Clock ring. The user does not want that: this app has to ring by itself.
 
 ## Files
 
 - `index.html`: the whole app. `sw.js`: opening without internet. `tones/`: the sounds.
 - To publish: raise the number in `<meta name="version">`, write `NEWS`, push to `main`. If `sw.js` changed, set the number in its `V` to the same version (it takes over only when that page is open). Phones show "App updated" on the next opening, or "New update ready" if the app is open.
-- To change a sound: `tools/prep_samples.py`, then `tools/make_sounds.py` (needs numpy, scipy, ffmpeg), then raise `M` in `sw.js` and publish as above.
+- To change a sound: `tools/prep_samples.py`, then `tools/make_sounds.py` (needs numpy, scipy, ffmpeg), then raise `BOX` in `index.html` and `M` in `sw.js`, both to the same name.
 
 ## Sounds
 
