@@ -5,9 +5,19 @@ on:
 permissions: { contents: read }
 concurrency: { group: "iphone-${{ github.sha }}", cancel-in-progress: false }
 jobs:
-  buzz:
+  drive:
     runs-on: macos-15
-    timeout-minutes: 20
+    timeout-minutes: ${{ matrix.max }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mode: app, ring: 75, max: 30 }
+          - { mode: app-far, ring: 200, max: 35 }
+          - { mode: app-soft, ring: 150, max: 35 }
+          - { mode: app-far, ring: 12600, max: 300 }
+          - { mode: app-soft, ring: 12600, max: 300 }
+    name: ${{ matrix.mode }} ${{ matrix.ring }}
     steps:
       - uses: actions/checkout@v4
-      - run: bash buzz/run.sh "v10,v11"
+      - run: RING=${{ matrix.ring }} bash drive.sh "${{ matrix.mode }}"

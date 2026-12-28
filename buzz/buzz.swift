@@ -50,11 +50,11 @@ let CASES: [(String, [(Double, String)], Double)] = [
     ("one preview after another", [(1, "q('#alarms .open')"), (1.5, "q('#openSounds')"), (2, "q('#list button[data-s=\"grand\"]')"), (4, "q('#list button[data-s=\"duet\"]')"), (6, "q('#list button[data-s=\"classic\"]')"), (8, "q('#sounds .done')")], 14),
     ("waits on hold after the ring, phone locked", [(1, "q('#openTest')"), (1.5, "q('#whens button[data-w=\"0\"]')"), (3, HIDE + "__pretend(180)")], 24),
 ]
-let builds = CommandLine.arguments[1].split(separator: ",").map(String.init), out = CommandLine.arguments[2]
+let builds = CommandLine.arguments[1].split(separator: ",").map(String.init), out = CommandLine.arguments[2], only = CommandLine.arguments.count > 3 ? CommandLine.arguments[3].split(separator: ",").map { Int($0)! } : []
 func pause(_ s: Double) { RunLoop.main.run(until: Date().addingTimeInterval(s)) }
 do { try ear.start() } catch { print("CANNOT LISTEN", error); exit(1) }
 pause(1)
-for b in builds { for (n, c) in CASES.enumerated() {
+for b in builds { for (n, c) in CASES.enumerated() where only.isEmpty || only.contains(n) {
     page.open("http://localhost:8080/\(b)/", "localStorage.clear(); localStorage.setItem('shabbat-alarm-version', JSON.stringify({ v:\(b.dropFirst()), at:Date.now() })); localStorage.setItem('shabbat-alarm', JSON.stringify({ way:0, sure:true, alarms:[{ id:1, time:'08:00', days:[(new Date().getDay() + 4) % 7], on:true, sound:'sunrise', len:10 }] }));")
     var w = 0.0; while !page.loaded && w < 20 { pause(0.1); w += 0.1 }; let t0 = Date().timeIntervalSince1970
     for (at, s) in c.1 { pause(max(0, t0 + at - Date().timeIntervalSince1970)); page.js("{" + CLICK + s + "}") }

@@ -7,9 +7,10 @@ def real(mode, ring):          # the real page, with one test alarm `ring` secon
         assert s.count(a) == 1, a
         s = s.replace(a, b)
     rep("let trial = null; ", "let trial = null; document.addEventListener('click', () => { if (!window.__t) { window.__t = 1; trial = { id:'test', due:Date.now() + " + ring + "000, sound:'sunrise', len:30, trial:true }; } }, true); ")
-    if 'soft' in mode: rep('TIGHT = 20 * MIN', 'TIGHT = 0')          # wait like in a real night
-    rep("setTimeout(check, 4e3);\n", "setTimeout(check, 4e3);\n" + DIARY.replace('%MODE%', mode))
-    return s.replace('<script>', "<script>localStorage.setItem('shabbat-alarm-version', JSON.stringify({ v:10, at:Date.now() })); localStorage.setItem('shabbat-alarm', JSON.stringify({ way:0, sure:true, alarms:[{ id:1, time:'08:00', days:[6], on:true, sound:'sunrise', len:30 }] }));</script>\n<script>", 1)
+    if 'soft' in mode or 'far' in mode: rep('TIGHT = 20 * MIN', 'TIGHT = 0')          # wait like in a real night
+    if 'soft' in mode: rep('HOLD = 4 * HOUR, REACH = 26 * HOUR', 'HOLD = 0, REACH = 0')   # share the sound until 30 s before
+    rep("setTimeout(check, 4e3);\n", "setTimeout(check, 4e3);\n" + DIARY.replace('%MODE%', mode).replace('%EVERY%', '120' if int(ring) > 900 else '10'))
+    return s.replace('<script>', "<script>localStorage.setItem('shabbat-alarm-version', JSON.stringify({ v:11, at:Date.now() })); localStorage.setItem('shabbat-alarm', JSON.stringify({ way:0, sure:%s, alarms:[{ id:1, time:'08:00', days:[6], on:true, sound:'sunrise', len:30 }] }));</script>\n<script>".replace('sure:%s', 'sure:false' if 'far' in mode else 'sure:true'), 1)
 DIARY = """
 { const t0 = Date.now(), log = x => { fetch('/log?m=%MODE%&e=' + encodeURIComponent(((Date.now() - t0) / 1000).toFixed(1) + ' ' + x)).catch(() => {}); };
   let key = '', n = 0, said = false, heard = null; const S = navigator.audioSession;
@@ -18,7 +19,7 @@ DIARY = """
   setInterval(() => {
     if (armed && !said) { said = true; log('ARM'); }
     const k = [document.visibilityState, S ? S.type + '/' + S.state : 'no session', mode + (steady ? '' : ' starting'), taken ? 'TAKEN' : '', ring ? 'RINGING by ' + ring.plan.kind : '', live.paused ? 'live PAUSED' : 'live on', ctx ? ctx.state : '-', trouble].filter(Boolean).join(', ');
-    if (k !== key || ++n % 10 === 0) { key = k; n = 0; log('. ' + k + ' | ' + (ctx ? ctx.currentTime.toFixed(1) : '') + (ring ? ' rang for ' + sounded(ring).toFixed(1) : trial ? ' left ' + ((trial.due - Date.now()) / 1000).toFixed(1) : '')); }
+    if (k !== key || ++n % (location.search ? 10 : %EVERY%) === 0) { key = k; n = 0; log('. ' + k + ' | ' + (ctx ? ctx.currentTime.toFixed(1) : '') + (ring ? ' rang for ' + sounded(ring).toFixed(1) : trial ? ' left ' + ((trial.due - Date.now()) / 1000).toFixed(1) : '')); }
     if (store.result && heard !== store.result) { heard = store.result; log('RESULT ' + JSON.stringify(store.result)); }
   }, 500); }
 """

@@ -173,11 +173,12 @@ h3{font-size:17px}
          nothing plays falls asleep for minutes at a time, and this app sleeps with it.
    hold  sound session "playback", with the output really running, in silence. The phone stays awake to the second, but
          another app that is playing would be stopped.
-   Long before the ring the app waits soft. From REACH before the ring it holds, taking the sound when the app is open (the
-   only moment when iPhone surely gives it) or when the phone has just been asleep, which means that nobody is listening to
-   anything. If another app or a call wants the sound, the app lets go at once and never fights for it: version 7 did, and
-   that stopped people's music. Then it waits soft again, until the app is opened or until EARLY before the ring. Only in the
-   last seconds before the ring the alarm goes first.
+   Long before the ring the app waits soft. When it is opened less than REACH before the ring it takes the sound and holds
+   from then on: an open app is surely given the sound. In the background it takes it only when the phone has just been
+   asleep, which means that nobody is listening to anything, and the ring is less than HOLD away (or REACH, as long as it is
+   not sure that iPhone lets it wait soft, see `sure`), or EARLY before the ring. If another app or a call wants the sound,
+   the app lets go at once and never fights for it: version 7 did, and that stopped people's music. Only in the last seconds
+   before the ring the alarm goes first.
    After a start the engine must run for a moment, or the phone's output does not run and the phone falls asleep.
    The end of a sound: as soon as nothing is connected any more, Safari stops feeding the joined element, and the phone then
    plays the last 50 ms again and again, which is a buzz, until the element is stopped. So every sound ends with TAIL seconds
@@ -343,7 +344,7 @@ const clips = () => OS >= 17.02 && OS < 18 || store.way > 1;
 const awake = () => clips() ? hush : [live];          // what keeps the app awake
 const play = el => { try { const p = el.play(); if (p) p.catch(e => { trouble = e.name; }); } catch (e) { trouble = e.name; } };
 const session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch {} };
-const firm = wait => wait <= REACH;
+const firm = wait => wait <= HOLD || wait <= REACH && (store.way > 0 || !store.sure);
 const alive = () => !!ctx && ctx.state !== 'closed' && awake().some(q => !q.paused);
 const flows = now => ctx.state === 'running' && ctx.currentTime > 0 && now - seenAt < 2500;
 const stuck = now => armed && !steady && now - asked > 8e3;
@@ -432,7 +433,7 @@ function clearPlans(keep) { for (const [k, p] of [...plans]) if (!keep || !keep.
 function arm() {                                      // only inside a tap
   const now = Date.now(), l = agenda(now); if (!l.length) return;
   const wait = l[0].due - now; tight = wait <= TIGHT; taken = night = redo = false; hint = ''; dead = 0;
-  try { wake(now, tight || firm(wait)); } catch { hint = 'It did not start. Tap again.'; return; }
+  try { wake(now, wait <= REACH); } catch { hint = 'It did not start. Tap again.'; return; }
   armed = true; last = now; lastRun = performance.now(); note(l[0], now);
   for (const e of l) bytes(e.sound).then(b => { raw[e.sound] = b; }).catch(() => {});
 }
@@ -457,7 +458,7 @@ function sound(now, wait) {                           // who has the sound now, 
     lost++; if (demo) { stopDemo(); rest = 0; return settle(); } if (!must) { taken = true; rest = 0; }
   }
   if (mode === 'hold' && !must && !steady && now - got > 9e3) taken = true;     // the phone does not give it
-  const want = must || !taken && (still && mode === 'hold' || wait <= EARLY || night && wait <= HOLD || tight && wait <= TIGHT || firm(wait) && (mode === 'hold' || night || !hid));
+  const want = must || !taken && (still && mode === 'hold' || wait <= EARLY || tight && wait <= TIGHT || night && firm(wait) || wait <= REACH && (mode === 'hold' || !hid));
   if (want && (mode !== 'hold' || redo || gone && now - got > 1e3 || must && !flows(now) && now - got > 3e3)) { redo = false; take(now); }
   else if (!want && mode === 'hold') share(now);
   else if (!want && gone && now - asked > 2500) { asked = now; awake().forEach(q => play(q)); }   // stay awake; this does not touch other apps
