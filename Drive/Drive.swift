@@ -13,6 +13,7 @@ final class Drive: XCTestCase {
     func say(_ s: String) { get("log?m=phone&e=" + s) }
     func nap(_ s: Double) { Thread.sleep(forTimeInterval: s) }
     func lock() { XCUIDevice.shared.perform(Selector(("pressLockButton"))); say("LOCK pressed") }
+    func post(_ n: String) { CFNotificationCenterPostNotification(CFNotificationCenterGetDarwinNotifyCenter(), CFNotificationName(n as CFString), nil, nil, true); say("POSTED " + n) }
     func home() { XCUIDevice.shared.press(.home) }
 
     func icon() -> XCUIElement? {
@@ -59,7 +60,14 @@ final class Drive: XCTestCase {
             let other = XCUIApplication(bundleIdentifier: "test.phone.Host"); other.activate(); say("OTHER APP open"); nap(5)
             if mode.contains("music") { other.buttons["Play music"].tap(); nap(4); say("other app says: " + other.staticTexts["state"].label) }
             if !mode.contains("nolock") { lock() }
-            nap(max(1, ring + (mode.hasPrefix("app") ? 42 : 22) - Date().timeIntervalSince(t0)))
+            var last = ring + (mode.hasPrefix("app") ? 42 : 22)
+            if let c = mode.components(separatedBy: "call_").dropFirst().first {              // a phone call: from, to, in seconds after the alarm time
+                let n = c.split(separator: "_").compactMap { Double($0) }
+                for (t, what) in zip(n, ["test.call.begin", "test.call.end"]) { nap(max(0, ring + t - Date().timeIntervalSince(t0))); post(what) }
+                last += max(0, n.last ?? 0) + 12
+            }
+            if mode.contains("twice") { last += 120 }
+            nap(max(1, last - Date().timeIntervalSince(t0)))
             say("other app says: " + (other.staticTexts["state"].exists ? other.staticTexts["state"].label : "-"))
             home(); nap(1); home(); nap(2); board.swipeUp(); nap(1); home(); nap(1.5)
             if let j = icon() { j.tap(); say("OPENED AGAIN"); nap(6) }

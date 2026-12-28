@@ -1,6 +1,6 @@
-"""Version 11 in WebKitGTK (Safari's engine). args: port, part (screens|sounds|ring|update), old version"""
-import json, sys, time, subprocess, urllib.request, os, base64, glob, signal
-D = os.path.dirname(os.path.abspath(__file__)); port, part = sys.argv[1:3]; upd = part == 'update'; N = 3 if upd else 1; bad = 0; OLD = sys.argv[3] if len(sys.argv) > 3 else 'v9'
+"""The app in WebKitGTK (Safari's engine). args: port, part (screens|sounds|ring|update), old version"""
+import re, json, sys, time, subprocess, urllib.request, os, base64, glob, signal
+D = os.path.dirname(os.path.abspath(__file__)); APP = os.environ.get('APP', '/tmp/claude-0/s/962683093703/scratchpad/v12'); IDX = open(APP + '/index.html').read(); VER = re.search(r'name="version" content="(\d+)"', IDX)[1]; FILES = 'shabbat-alarm-app-' + re.search(r'-app-(\d+)', open(APP + '/sw.js').read())[1] + ',' + re.search(r"BOX = '([^']+)'", IDX)[1]; COUNT = len(os.listdir(APP + '/tones')); port, part = sys.argv[1:3]; upd = part == 'update'; N = 3 if upd else 1; bad = 0; OLD = sys.argv[3] if len(sys.argv) > 3 else 'v9'
 env = dict(os.environ, NO_PROXY='*', no_proxy='*', GST_DEBUG='0', HOME=f'{D}/home-{port}'); env.pop('HTTPS_PROXY', None); os.makedirs(env['HOME'], exist_ok=True)
 srv = subprocess.Popen(['node', D + '/srv.js', str(N), OLD if upd else 'new'], stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True); urls = json.loads(srv.stdout.readline())
 def cmd(c): srv.stdin.write(c + '\n'); srv.stdin.flush(); srv.stdout.readline()
@@ -34,7 +34,7 @@ try:
     def seed(st, v=9): js("localStorage.setItem('shabbat-alarm', arguments[0]); localStorage.setItem('shabbat-alarm-version', JSON.stringify({ v:arguments[1], at:Date.now() - 864e5 }))", json.dumps(st), v); again()
     if not upd:
         go(urls[0]); until("document.getElementById('version')"); print('sound session in this engine:', js('return typeof navigator.audioSession'))
-        seed({'alarms': [{'id': 1, 'time': '08:15', 'days': [6], 'on': True, 'sound': 'oud', 'len': 30}], 'mine': []}, 11 if part != 'screens' else 9); js(HOOK)
+        seed({'alarms': [{'id': 1, 'time': '08:15', 'days': [6], 'on': True, 'sound': 'oud', 'len': 30}], 'mine': []}, int(VER) if part != 'screens' else 9); js(HOOK)
     if part == 'screens':
         check('update pop-up', until("!document.getElementById('pop').hidden") and T('popTitle') == 'App updated ✓'); time.sleep(.4); shot('g1'); click('#popYes'); check('one tap: ready', until(READY, 6), T('status')); check('says when', T('note').startswith('Rings Saturday 8:15'), T('note')); time.sleep(.2); shot('g2'); check('engine is off while waiting, page stays awake', until("__ctx.state === 'suspended' && __m.some(m => !m.paused)", 4), js("return __ctx.state + ' ' + __m.map(m => m.paused)"))
         click('.open'); time.sleep(.4); shot('g3'); js("const p = document.getElementById('pick'); p.value = '09:40'; p.dispatchEvent(new Event('input', { bubbles:true }))"); click('#days [data-d="5"]'); check('edit', T('time').startswith('9:40') and T('daysText') == 'Fri, Sat', T('time') + ' ' + T('daysText')); click('#saveAlarm'); time.sleep(.3); check('saved', '9:40' in T('alarms') and 'Friday' in T('note') or '9:40' in T('note'), T('note')); click('.switch'); time.sleep(.4); check('off', T('note') == 'All alarms are off.' and js("return __m.every(m => m.paused)") is True); click('.switch'); check('on again', until(READY, 6)); click('#openTest'); time.sleep(.4); shot('g4'); check('no errors', js('return __e.length') == 0, js('return __e.join()'))
@@ -43,7 +43,7 @@ try:
         for i in js("return [...document.querySelectorAll('#list [data-s]')].map(b => b.dataset.s)"):
             js("document.querySelector('[data-s=' + arguments[0] + ']').scrollIntoView({ block:'center' }); window.__lv = 0", i); click(f'#list [data-s={i}]'); ok = until("__lv > .02 && __ctx.state === 'running'", 6); heard += ok
             if not ok: print('   not heard', i, js("return [__lv, __ctx.state, document.getElementById('soundName').textContent].join()"))
-        check('all 17 sounds play in this engine', heard == 17, heard); click('#sounds .done'); check('stops with Done', until("__ctx.state === 'suspended'", 4), js('return __ctx.state')); check('no errors', js('return __e.length') == 0, js('return __e.join()'))
+        check(f'all {COUNT} sounds play in this engine', heard == COUNT, heard); click('#sounds .done'); check('stops with Done', until("__ctx.state === 'suspended'", 4), js('return __ctx.state')); check('no errors', js('return __e.length') == 0, js('return __e.join()'))
     if part == 'ring':
         click('#openTest'); print('sheet open:', until("!document.getElementById('tests').hidden", 3), js("return [__e.join(), document.getElementById('status').textContent].join('|')")); time.sleep(.7); click('[data-w="0"]'); check('test rings', until("!document.getElementById('ring').hidden", 5)); t = time.time(); time.sleep(1); shot('g6'); check('engine runs', js("return __ctx.state") == 'running'); check('stops by itself after 30 s', until("document.getElementById('ring').hidden", 40) and 28.5 < time.time() - t < 31.5, f'{time.time() - t:.1f} s'); check('asks', until("/Did you hear it/.test(document.getElementById('testBig').textContent)", 3), T('testBig')); time.sleep(.3); shot('g7'); click('#yes'); check('it works', T('testBig') == 'It works ✓'); check('ready again', until(READY, 4) and until("__ctx.state === 'suspended'", 6), js("return __ctx.state")); check('no errors', js('return __e.length') == 0, js('return __e.join()'))
     if upd:
@@ -52,10 +52,10 @@ try:
             js("localStorage.setItem('shabbat-alarm', JSON.stringify({ alarms:[{ id:1, time:'08:15', days:[6], on:true, sound:'oud', len:30 }], plan:{ time:'08:15', days:[6], min:5 }, mine:[], step:0, test:{ sound:'oud', len:30 } })); localStorage.setItem('shabbat-alarm-version', JSON.stringify({ v:+arguments[0], at:Date.now() }))", OLD[1:]); again(); until("navigator.serviceWorker.controller", 12); old = js('return ' + V)
             cmd(f'deploy {i}')
             js("const n = Date.now; Date.now = () => n() + 7e4; const h = x => { Object.defineProperty(document, 'hidden', { configurable:true, get:() => x }); document.dispatchEvent(new Event('visibilitychange')); }; h(true); h(false)"); p = until("!document.getElementById('pop').hidden"); time.sleep([0, .2, .5][i]); t = time.time()
-            js("setTimeout(() => document.getElementById('popYes').click(), 0)"); time.sleep(.1); ok = until(V + " === '11'", 12); check(f'round {i + 1}: version {old} open, Update now, version 11 opens', a and p and ok, f'{time.time() - t:.1f} s'); check('   and says so', until("document.getElementById('popTitle').textContent === 'App updated ✓' && !document.getElementById('pop').hidden")); click('#popYes'); check('   OK turns the alarm on', until(READY, 6), T('status') + T('note'))
+            js("setTimeout(() => document.getElementById('popYes').click(), 0)"); time.sleep(.1); ok = until(V + f" === '{VER}'", 12); check(f'round {i + 1}: version {old} open, Update now, version {VER} opens', a and p and ok, f'{time.time() - t:.1f} s'); check('   and says so', until("document.getElementById('popTitle').textContent === 'App updated ✓' && !document.getElementById('pop').hidden")); click('#popYes'); check('   OK turns the alarm on', until(READY, 6), T('status') + T('note'))
             k = lambda: (js("window.__k = 0; caches.keys().then(k => { window.__k = k.sort().join(); })"), until('window.__k', 3), js('return window.__k'))[-1]; t = time.time(); x = ''
-            while time.time() - t < 8 and x != 'shabbat-alarm-app-11,shabbat-alarm-media-5': x = k(); time.sleep(.1)
-            check('   old files are gone', x == 'shabbat-alarm-app-11,shabbat-alarm-media-5', x); cmd(f'down {i}'); go(u); check('   opens without internet', until("document.getElementById('version') && " + V + " === '11'"))
+            while time.time() - t < 8 and x != FILES: x = k(); time.sleep(.1)
+            check('   old files are gone', x == FILES, x); cmd(f'down {i}'); go(u); check('   opens without internet', until("document.getElementById('version') && " + V + f" === '{VER}'"))
 finally:
     os.killpg(drv.pid, signal.SIGTERM); srv.kill()
 print('all ok' if not bad else f'{bad} FAILED')

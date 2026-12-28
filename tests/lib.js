@@ -1,6 +1,8 @@
 const { chromium } = require('playwright'); const http = require('http'), fs = require('fs'), path = require('path');
-const REPO = process.env.APP || '/tmp/claude-0/s/962683093703/scratchpad/v11';
+const REPO = process.env.APP || '/tmp/claude-0/s/962683093703/scratchpad/v12';
 const UA = v => `Mozilla/5.0 (iPhone; CPU iPhone OS ${v} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148`;
+/* the version, the stores and the sounds of the app under test, read from its own files */
+const IDX = fs.readFileSync(REPO + '/index.html', 'utf8'), VER = +/name="version" content="(\d+)"/.exec(IDX)[1], BOX = /BOX = '([^']+)'/.exec(IDX)[1], FILES = `shabbat-alarm-app-${/-app-(\d+)/.exec(fs.readFileSync(REPO + '/sw.js', 'utf8'))[1]},${BOX}`, SOUNDS = fs.readdirSync(REPO + '/tones').length, NEWS = eval(/const NEWS = (\[.*?\]);/.exec(IDX)[1]);
 const T = { '.html':'text/html', '.js':'text/javascript', '.mp3':'audio/mpeg', '.m4a':'audio/mp4', '.png':'image/png', '.webmanifest':'application/manifest+json' };
 /* static server with a base path like GitHub Pages; `root()` may change while running (= a deploy), `down` = no network, `slow` = ms */
 function serve(root) {
@@ -47,7 +49,7 @@ function hook({ iso, store, noResume, slowTimers }) {
 async function launch() { return chromium.launch({ args:['--autoplay-policy=user-gesture-required'] }); }
 async function page(b, st, o = {}) {
   const c = await b.newContext(Object.assign({ viewport:{ width:390, height:844 }, userAgent:UA(o.os || '18_6'), hasTouch:true, isMobile:true, locale:'en-US', timezoneId:o.tz || 'America/New_York', serviceWorkers:o.sw ? 'allow' : 'block' }, o.ctx || {}));
-  await c.addInitScript(hook, o); await c.addInitScript(() => { try { Object.defineProperty(navigator, 'standalone', { get:() => true }); } catch {} });
+  await c.addInitScript(v => { window.__VER = v; }, VER); await c.addInitScript(hook, o); await c.addInitScript(() => { try { Object.defineProperty(navigator, 'standalone', { get:() => true }); } catch {} });
   const p = await c.newPage(); p.errs = []; p.on('pageerror', e => p.errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' && !/ERR_|404/.test(m.text())) p.errs.push(m.text()); });
   if (!o.noGoto) { await p.goto(st.url); await p.waitForSelector('#alarms li, #empty:not([hidden])'); } p.ctx = c; return p;
 }
@@ -55,4 +57,4 @@ const txt = (p, s) => p.$eval(s, e => e.textContent); const vis = (p, s) => p.$e
 let bad = 0; const check = (name, ok, extra) => { if (!ok) bad++; console.log((ok ? '  ok   ' : '  FAIL ') + name + (extra !== undefined ? '   [' + extra + ']' : '')); return ok; };
 const end = async (b, st) => { await b.close(); st && st.close(); console.log(bad ? `${bad} FAILED` : 'all ok'); process.exit(bad ? 1 : 0); };
 const nap = ms => new Promise(r => setTimeout(r, ms));
-module.exports = { REPO, UA, serve, hook, launch, page, txt, vis, check, end, nap };
+module.exports = { VER, BOX, FILES, SOUNDS, NEWS, REPO, UA, serve, hook, launch, page, txt, vis, check, end, nap };
