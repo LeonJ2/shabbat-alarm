@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Shabbat Alarm</title>
-<meta name="version" content="16">
+<meta name="version" content="17">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3b0c1d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -19,7 +19,7 @@
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 html,body{height:100%;margin:0;overflow:hidden;background:var(--bg)}
-body{color:var(--ink);font:17px/1.4 ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation}
+body{color:var(--ink);font:15px/1.4 ui-rounded,"SF Pro Rounded",-apple-system,system-ui,sans-serif;-webkit-user-select:none;user-select:none;-webkit-text-size-adjust:100%;touch-action:manipulation}
 button,select{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:44px}
 :focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 p,h1,h2,h3{margin:0}
@@ -28,28 +28,28 @@ ul{list-style:none;margin:0;padding:0}
 main{height:100%;max-width:440px;margin:auto;display:flex;flex-direction:column;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:max(24px,calc(env(safe-area-inset-top) + 10px)) 20px 0}
 main>*{flex:none}
 #top{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
-h1{font-size:min(8.2vw,32px);line-height:1.1}
-#add{width:48px;height:48px;display:grid;place-items:center;border-radius:24px;background:var(--hot);color:var(--hotink)}
-#add svg{width:26px;height:26px}
-#last{margin:2px 0 8px;padding:12px 16px;border-radius:18px;background:var(--row);font-size:16px}
+h1{font-size:21px;line-height:1.1}
+#add{width:44px;height:44px;padding:0 6px 0 0;display:grid;align-items:center;justify-items:end;color:var(--hot)}
+#add svg{width:24px;height:24px}
+#last{margin:2px 0 8px;padding:12px 16px;border-radius:14px;background:var(--row);font-size:14px}
 #last b{display:block}
 #alarms li{display:flex;align-items:center;border-bottom:1px solid var(--row)}
 .open{flex:1;text-align:left;padding:12px 12px 12px 0}
 .t,#time,#ringTime{display:block;white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.03em;line-height:1.1}
-.t{font-size:min(16vw,62px)}
+.t{font-size:46px;font-weight:500}
 .t i,#time i,#ringTime i{font-style:normal;font-size:.4em;letter-spacing:0;margin-left:.2em}
-.when,.what{display:block;font-size:16px}
-.what{color:var(--soft)}
+.when,.what{font-size:14px;color:var(--soft)}
+.what::before{content:" · "}
 .no .t,.no .when,.no .what{opacity:.55}
 .switch{width:64px;height:44px;flex:none;display:grid;place-items:center}
-.switch::before{content:"";grid-area:1/1;width:58px;height:34px;border-radius:17px;background:#7d4152;transition:background .2s}
-.switch::after{content:"";grid-area:1/1;width:28px;height:28px;border-radius:14px;background:var(--ink);transform:translateX(-12px);transition:transform .2s}
+.switch::before{content:"";grid-area:1/1;width:50px;height:30px;border-radius:15px;background:#7d4152;transition:background .2s}
+.switch::after{content:"";grid-area:1/1;width:26px;height:26px;border-radius:13px;background:var(--ink);transform:translateX(-10px);transition:transform .2s}
 .switch[aria-checked=true]::before{background:var(--hot)}
-.switch[aria-checked=true]::after{transform:translateX(12px)}
+.switch[aria-checked=true]::after{transform:translateX(10px)}
 #empty{padding:36px 0;text-align:center;color:var(--soft)}
-.rows{margin-top:22px;border-radius:22px;background:var(--row);overflow:hidden}
+.rows{margin-top:8px;border-radius:16px;background:var(--row);overflow:hidden}
 .card .rows{background:var(--bg)}
-.rows>*{position:relative;width:100%;display:flex;justify-content:space-between;align-items:center;min-height:54px;padding:0 18px;text-align:left}
+.rows>*{position:relative;width:100%;display:flex;justify-content:space-between;align-items:center;min-height:48px;padding:0 16px;text-align:left}
 .rows>*+*{border-top:1px solid var(--bg)}
 .card .rows>*+*{border-top-color:var(--row)}
 .rows>:focus-visible{outline-offset:-4px;border-radius:22px}
@@ -57,64 +57,65 @@ h1{font-size:min(8.2vw,32px);line-height:1.1}
 .rows b::after{content:"";display:inline-block;width:8px;height:8px;margin:0 2px 2px 10px;border:solid var(--soft);border-width:2px 2px 0 0;transform:rotate(45deg)}
 .rows select{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;font-size:16px}
 footer{position:-webkit-sticky;position:sticky;bottom:0;margin-top:auto;padding:16px 0 max(12px,env(safe-area-inset-bottom));background:var(--bg);text-align:center}
-.big{width:100%;height:68px;border-radius:34px;font-size:21px;font-weight:700;background:var(--hot);color:var(--hotink)}
-#status{font-weight:700;font-size:19px;color:var(--hot)}
+.big{width:100%;height:52px;border-radius:26px;font-size:17px;font-weight:700;background:var(--hot);color:var(--hotink)}
+#status{font-weight:600;font-size:16px;color:var(--hot)}
 #start+#status{margin-top:0}
-#note{margin-top:4px;font-size:16px;color:var(--ink);text-wrap:balance;white-space:pre-line}
-.small{font-size:14px;color:var(--soft);min-height:42px;padding:0 10px}
+#note{margin-top:2px;font-size:14px;color:var(--soft);text-wrap:balance;white-space:pre-line}
+.small{font-size:13px;color:var(--soft);min-height:42px;padding:0 10px}
 
 .sheet{position:fixed;top:0;left:0;right:0;bottom:0;z-index:2;background:rgba(26,4,12,.8);display:flex;align-items:flex-end;justify-content:center}
 #sounds{z-index:3}
 #pop{z-index:4;align-items:center;padding:20px}
-.card{width:100%;max-width:480px;max-height:92%;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:28px 28px 0 0;background:var(--row);padding:14px 20px max(24px,env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.8,.2,1);outline:0}
+.card{width:100%;max-width:480px;max-height:92%;overflow-y:auto;-webkit-overflow-scrolling:touch;border-radius:22px 22px 0 0;background:var(--row);padding:14px 20px max(24px,env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.8,.2,1);outline:0}
 @keyframes up{from{transform:translateY(100%)}}
 header{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
-h2{font-size:20px}
+h2{font-size:17px}
 .done,#saveAlarm{font-weight:700;color:var(--hot);padding:0 4px}
 #cancel{color:var(--soft);padding:0 4px}
-#clock{position:relative;display:block;text-align:center;cursor:pointer;margin:8px 0 18px;padding:14px 0;border-radius:24px;background:var(--bg)}
+#clock{position:relative;display:block;text-align:center;cursor:pointer;margin:8px 0 16px;padding:12px 0;border-radius:18px;background:var(--bg)}
 #clock:focus-within{outline:3px solid var(--ink)}
-#time{font-size:min(23vw,92px)}
-#clock small{font-size:15px;color:var(--soft)}
+#time{font-size:64px;font-weight:500}
+#clock small{font-size:13px;color:var(--soft)}
 #pick{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:16px;border:0}
-h3{font-size:17px}
+h3{font-size:14px;font-weight:500;color:var(--soft)}
 #days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));grid-gap:6px;margin:0 0 8px}
-#days button{padding:0;height:46px;border-radius:23px;background:var(--bg);color:var(--soft);font-weight:600}
+#days button{padding:0;height:44px;border-radius:22px;background:var(--bg);color:var(--soft);font-weight:600}
 #days [aria-pressed=true]{background:var(--hot);color:var(--hotink)}
-#daysText{color:var(--soft);text-align:center}
+#daysText{font-size:13px;color:var(--soft);text-align:center}
 #edit .rows{margin-top:16px}
-#remove{width:100%;height:52px;margin-top:18px;border-radius:26px;background:var(--bg);color:var(--hot);font-weight:600}
+#remove{width:100%;height:44px;margin-top:12px;border-radius:22px;color:var(--hot);font-weight:600}
 #remove.sure{background:var(--hot);color:var(--hotink)}
-#list h3{margin:18px 4px 2px;font-size:15px;color:var(--soft)}
-#list button{width:100%;min-height:54px;display:flex;align-items:center;justify-content:space-between;font-size:19px;text-align:left;border-bottom:1px solid var(--bg);padding:0 4px}
-#list svg{width:24px;height:24px;visibility:hidden}
+#list h3{margin:16px 4px 2px;font-size:13px;color:var(--soft)}
+#list button{width:100%;min-height:46px;display:flex;align-items:center;justify-content:space-between;font-size:16px;text-align:left;border-bottom:1px solid var(--bg);padding:0 4px}
+#list svg{width:20px;height:20px;visibility:hidden}
 #list [aria-checked=true]{font-weight:700}
 #list [aria-checked=true] svg{visibility:visible}
 #sounds header{position:-webkit-sticky;position:sticky;top:-14px;margin:-14px -4px 0;padding:14px 4px 6px;background:var(--row);z-index:1}
 #whens{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-gap:8px;margin:8px 0 4px}
-#whens button{height:52px;padding:0;border-radius:26px;background:var(--bg);font-weight:600;white-space:nowrap}
-#testNow{min-height:172px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:10px}
-#testBig{font-size:24px;font-weight:700;color:var(--hot);font-variant-numeric:tabular-nums}
-#testSmall{white-space:pre-line}
-#remindText{margin:0 0 20px;font-size:18px;line-height:1.5;white-space:pre-line}
+#whens button{height:44px;padding:0;border-radius:22px;background:var(--bg);font-weight:600;white-space:nowrap}
+#testNow{min-height:140px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:10px}
+#testBig{font-size:19px;font-weight:600;color:var(--hot);font-variant-numeric:tabular-nums}
+#testSmall{font-size:14px;color:var(--soft);white-space:pre-line}
+.mid{margin-top:10px;text-align:center}
+#remindText{margin:4px 0 18px;font-size:15px;line-height:1.5;white-space:pre-line}
 #heard{display:grid;grid-template-columns:1fr 1fr;grid-gap:10px;width:100%;margin-top:12px}
-#heard button{height:52px;border-radius:26px;background:var(--bg);font-weight:700}
+#heard button{height:46px;border-radius:23px;background:var(--bg);font-weight:600}
 #heard #yes{background:var(--hot);color:var(--hotink)}
 #testStop{margin-top:6px;color:var(--soft);padding:0 20px}
-#pop .card{border-radius:28px;max-width:380px;padding:26px 24px 22px;text-align:center}
-#pop h2{font-size:24px}
-#popText{margin:8px 0 0;color:var(--soft);white-space:pre-line}
+#pop .card{border-radius:22px;max-width:320px;padding:22px 20px 16px;text-align:center}
+#pop h2{font-size:18px}
+#popText{margin:6px 0 0;font-size:14px;color:var(--soft);white-space:pre-line}
 #popCode{margin-top:10px;font-size:13px;color:var(--soft)}
 #popList{margin:14px 0 0;text-align:left}
 #popList li{position:relative;padding:5px 0 5px 28px}
-#popList li::before{content:"";position:absolute;left:5px;top:11px;width:13px;height:6px;border:solid var(--hot);border-width:0 0 3px 3px;transform:rotate(-45deg)}
-#popYes{height:58px;margin-top:22px}
+#popList li::before{content:"";position:absolute;left:5px;top:9px;width:12px;height:6px;border:solid var(--hot);border-width:0 0 3px 3px;transform:rotate(-45deg)}
+#popYes{height:48px;margin-top:18px}
 #popNo{width:100%;margin-top:6px;color:var(--soft)}
 
 #ring{position:fixed;top:0;left:0;right:0;bottom:0;z-index:9;background:var(--hot);color:var(--hotink);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
-#ringTime{font-size:min(25vw,130px)}
+#ringTime{font-size:min(21vw,84px)}
 #ringNote{margin:8px 0 48px;font-weight:600}
-#stop{width:min(80vw,340px);height:76px;border-radius:38px;background:var(--hotink);color:var(--ink);font-size:24px;font-weight:700}
+#stop{width:min(80vw,340px);height:64px;border-radius:32px;background:var(--hotink);color:var(--ink);font-size:20px;font-weight:600}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -124,13 +125,12 @@ h3{font-size:17px}
   <p id="last" role="status" hidden></p>
   <ul id="alarms" aria-label="Alarms"></ul>
   <p id="empty" hidden>No alarms. Tap + to add one.</p>
-  <div class="rows"><button id="volume" type="button"><span>Check volume</span><b id="volumeState"></b></button><button id="openRemind" type="button"><span>Friday reminder</span><b id="remindState"></b></button><button id="openTest" type="button"><span>Test</span><b id="testState"></b></button></div>
   <footer>
     <button id="start" class="big" type="button" hidden>Turn on</button>
     <p id="status"></p>
     <p id="note"></p>
     <button id="old" class="small" type="button" hidden></button>
-    <button id="version" class="small" type="button"></button>
+    <button id="openMore" class="small" type="button">More</button>
   </footer>
 </main>
 
@@ -144,6 +144,12 @@ h3{font-size:17px}
     <label><span>Rings for</span><b id="lenName"></b><select id="len" aria-label="Rings for"></select></label>
   </div>
   <button id="remove" type="button">Delete alarm</button>
+</div></div>
+
+<div id="more" class="sheet" role="dialog" aria-modal="true" aria-labelledby="mh" hidden><div class="card" tabindex="-1">
+  <header><h2 id="mh">More</h2><button class="done" type="button">Done</button></header>
+  <div class="rows"><button id="volume" type="button"><span>Check volume</span><b id="volumeState"></b></button><button id="openRemind" type="button"><span>Friday reminder</span><b id="remindState"></b></button><button id="openTest" type="button"><span>Test</span><b id="testState"></b></button></div>
+  <p class="mid"><button id="version" class="small" type="button"></button></p>
 </div></div>
 
 <div id="tests" class="sheet" role="dialog" aria-modal="true" aria-labelledby="th" hidden><div class="card" tabindex="-1">
@@ -195,7 +201,7 @@ h3{font-size:17px}
    Never set navigator.mediaSession and never connect anything to ctx.destination while waiting: both bring a player. */
 const $ = id => document.getElementById(id);
 const VERSION = +document.querySelector('meta[name=version]').content;
-const NEWS = ['The Friday reminder comes at 3:40 PM', 'On Friday one tap starts the alarm and plays it, so you can set the volume'];
+const NEWS = ['Simpler, with smaller text', 'Test, volume and reminder are under More'];
 const KEY = 'shabbat-alarm', BOX = 'shabbat-alarm-media-5';
 const MIN = 6e4, HOUR = 36e5;
 const LAST = 6e3, EARLY = 30e3, TIGHT = 20 * MIN, HOLD = 4 * HOUR, REACH = 26 * HOUR;   // see above
@@ -601,11 +607,11 @@ function draw() {
   }
   hide('empty', store.alarms.length > 0);
   hide('start', !nx || up);
-  const when = nx ? dayOf(nx.due) + ' ' + say(nx.due) : '', far = nx && nx.due - now > REACH, eve = nx ? 'On ' + dayOf(nx.due - 864e5) + ', open this app once.' : '';
-  put('status', trial ? 'Test in ' + left(trial.due - now) : !nx || !up ? '' : far && store.way > 0 ? 'Next: ' + when : steady || mode === 'hold' ? 'Ready ✓' : 'Starting…');
-  put('note', trial ? 'Lock the phone now.' : nx && up ? far && store.way > 0 ? eve : 'Rings ' + when + (far ? '.\nDon’t swipe the app away.\n' + eve : '.\nVolume up. Lock the phone.\nDon’t swipe the app away.')
+  const when = nx ? dayOf(nx.due) + ' ' + say(nx.due) : '', far = nx && nx.due - now > REACH, eve = nx && reminder(now) !== 'on' ? 'On ' + dayOf(nx.due - 864e5) + ', open this app once.' : '';
+  put('status', demo && !anyOpen() ? 'Press volume up' : trial ? 'Test in ' + left(trial.due - now) : !nx || !up ? '' : far && store.way > 0 ? 'Next: ' + when : steady || mode === 'hold' ? 'Ready ✓' : 'Starting…');
+  put('note', trial ? 'Lock the phone now.' : nx && up ? far && store.way > 0 ? eve : 'Rings ' + when + (far ? '.\nDon’t swipe the app away.\n' + eve : '.\nDon’t swipe the app away.')
     : osm && !installed && !framed ? 'First tap Share, then Add to Home Screen.' : nx ? (hint || (stuck(now) ? 'It did not start. Tap again.' : 'Tap it once.')) + '\nThen it rings ' + when + '.' : store.alarms.length ? 'All alarms are off.' : '');
-  put('volumeState', demo && !anyOpen() ? 'Press volume up' : 'Listen');
+  put('volumeState', demo ? 'Press volume up' : '');
   put('remindState', { off:'Off', wait:'Not finished', stop:'Stopped', on:'On ✓' }[reminder(now)]);
   if (!$('remind').hidden) drawRemind(now);
   put('testState', trial ? left(trial.due - now) : '');
@@ -630,17 +636,17 @@ function list() {
 }
 
 /* ---------- sheets ---------- */
-const SHEETS = ['edit', 'tests', 'sounds', 'remind', 'pop'];
+const SHEETS = ['edit', 'more', 'tests', 'sounds', 'remind', 'pop'];
 const anyOpen = () => SHEETS.some(s => !$(s).hidden);
 let back = null, yes = null;
 function open(id) { if (!anyOpen()) back = document.activeElement; $(id).hidden = false; const c = $(id).firstElementChild; c.scrollTop = 0; c.focus({ preventScroll:true }); $('home').inert = true; }
 function close(id) {
-  $(id).hidden = true; if (id === 'sounds' && demo) { stopDemo(); settle(); }
+  $(id).hidden = true; if ((id === 'sounds' || id === 'more') && demo) { stopDemo(); settle(); }
   if (!anyOpen()) { $('home').inert = false; if (back && back.focus) back.focus({ preventScroll:true }); }
   draw();
 }
 for (const s of SHEETS) $(s).addEventListener('click', e => { if (s !== 'pop' && e.target === $(s) || e.target.className === 'done') close(s); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { const s = SHEETS.slice(0, 4).reverse().find(x => !$(x).hidden); if (s && $('pop').hidden) close(s); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { const s = SHEETS.slice(0, 5).reverse().find(x => !$(x).hidden); if (s && $('pop').hidden) close(s); } });
 function pop(title, text, items, ok, no, then, code) {
   put('popTitle', title); put('popText', text); hide('popText', !text); $('popList').innerHTML = items.map(t => '<li>' + t + '</li>').join(''); hide('popList', !items.length);
   put('popCode', code || ''); hide('popCode', !code);   // for a screenshot
@@ -723,7 +729,8 @@ function drawRemind(now) {
   put('remindGo', w === 'off' ? 'Turn on' : told2 > now ? 'Copied ✓' : 'Copy'); hide('remindGo', no || bad || w === 'on');
 }
 let told2 = 0;
-$('openRemind').addEventListener('click', () => { open('remind'); lookRemind(); });
+$('openMore').addEventListener('click', () => { open('more'); draw(); });
+$('openRemind').addEventListener('click', () => { close('more'); open('remind'); lookRemind(); });
 $('remindGo').addEventListener('click', async () => {
   if (reminder(Date.now()) === 'off') {
     try {
@@ -743,10 +750,10 @@ function fridayCheck() {                              // Friday afternoon, the a
   const now = Date.now(), d = new Date(now), day = d.toDateString();
   if (!ASK || document.hidden || framed || osm && !installed || d.getDay() !== 5 || d.getHours() < 12 || shabbat(now) || store.asked === day || now - askedAt < 30 * MIN || ring || trial || demo || anyOpen()) return;
   const n = agenda(now)[0]; if (!n || n.due - now > REACH) return; askedAt = now;
-  pop('Shabbat is coming', 'Tap Play. While it plays, press volume up until it is loud.', [], 'Play', 'Later', () => { store.asked = day; save(); if (!fine(Date.now())) arm(); preview(n.sound); draw(); });
+  pop('Shabbat is coming', 'Tap Play, then press volume up.', [], 'Play', 'Later', () => { store.asked = day; save(); if (!fine(Date.now())) arm(); preview(n.sound); draw(); });
 }
 setInterval(fridayCheck, 1500);
-$('openTest').addEventListener('click', () => { open('tests'); draw(); });
+$('openTest').addEventListener('click', () => { close('more'); open('tests'); draw(); });
 function test(s) {                                    // inside a tap
   const a = agenda(Date.now()).find(e => !e.trial) || store.alarms[0] || { sound:'sunrise', len:30 };
   if ($('tests').hidden) open('tests');
@@ -761,7 +768,7 @@ $('no').addEventListener('click', () => {             // the first time it may b
 function drawTest(now) {
   const r = store.result, on = !!trial || !!ring, ask = !on && !!r && r.ok && !r.byHand && r.heard === undefined;
   put('testBig', trial ? left(trial.due - now) : on || !r ? '' : !r.ok ? 'It did not ring' : ask ? 'Did you hear it?' : r.heard === false ? 'Test again' : 'It works ✓');
-  put('testSmall', trial ? 'Lock the phone now.' : on ? '' : !r ? 'Volume up. Tap a time. Lock the phone.\n1 hour is like a real night.'
+  put('testSmall', trial ? 'Lock the phone now.' : on ? '' : !r ? 'Tap a time, then lock the phone.'
     : !r.ok ? (r.closed ? 'The app was closed.' : r.from ? 'iPhone did not let it play.' : 'iPhone stopped the app at ' + exact(r.gone) + '.') + '\n' + r.state
     : r.heard === false ? (store.deaf < 2 ? 'Tap Now. While it rings, press volume up.' : 'Now it will ring another way.\n' + r.state)
     : 'It rang ' + exact(r.from) + '\n' + (r.byHand ? 'You stopped it ' : 'It stopped by itself ') + exact(r.to));
