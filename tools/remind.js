@@ -1,10 +1,10 @@
 // Sends the Friday reminder to the phone. PHONE is the code from the app (a secret of this repository).
 // node remind.js when  -> prints how many seconds to wait, or "no";   node remind.js send [test]
-const AT = 16 * 60;                                    // 4 PM, on the clock of the phone
+const AT = 15 * 60 + 40;                               // 3:40 PM, on the clock of the phone
 const minutes = (zone, now) => { const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, weekday: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(now).map(x => [x.type, x.value])); return { day: p.weekday, min: +p.hour * 60 + +p.minute + +p.second / 60 }; };
 function when(zone, now) { const { day, min } = minutes(zone, now), left = AT - min; return day !== 'Fri' || left > 50 || left < -90 ? 'no' : String(Math.max(0, Math.round(left * 60))); }
 async function send(code, test) {
-  const push = require('web-push'), text = test ? { title: 'Reminder works ✓', body: 'It comes every Friday at 4 PM.' } : { title: 'Shabbat is coming', body: 'Tap here. Volume up. Wait for Ready ✓' };
+  const push = require('web-push'), text = test ? { title: 'Reminder works ✓', body: 'It comes every Friday at 3:40 PM.' } : { title: 'Shabbat is coming', body: 'Tap here. Volume up. Wait for Ready ✓' };
   const o = { vapidDetails: { subject: 'https://leonj2.github.io/shabbat-alarm/', publicKey: code.open, privateKey: code.key }, TTL: 3 * 3600, urgency: 'high' };
   return push.sendNotification(code.sub, JSON.stringify(text), o);
 }

@@ -34,7 +34,7 @@ Known limits:
 
 ## Friday reminder
 
-`.github/workflows/reminder.yml` sends a web push on Fridays at 4 PM, on the clock of the phone, with `tools/remind.js`. It arrives although the app was swiped away. The app makes the key and the address of the phone; the user saves both once as the repository secret `PHONE`. To test: run the workflow by hand. The app shows "Stopped" if a Friday went by without one.
+`.github/workflows/reminder.yml` sends a web push on Fridays at 3:40 PM, on the clock of the phone, with `tools/remind.js`. It arrives although the app was swiped away. The app makes the key and the address of the phone; the user saves both once as the repository secret `PHONE`. To test: run the workflow by hand. When the app is opened on Friday afternoon, `fridayCheck()` asks for one tap, which starts the alarm and plays it, so that the volume can be set. The app shows "Stopped" if a Friday went by without one.
 
 ## Files
 

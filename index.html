@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Shabbat Alarm</title>
-<meta name="version" content="15">
+<meta name="version" content="16">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3b0c1d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -195,7 +195,7 @@ h3{font-size:17px}
    Never set navigator.mediaSession and never connect anything to ctx.destination while waiting: both bring a player. */
 const $ = id => document.getElementById(id);
 const VERSION = +document.querySelector('meta[name=version]').content;
-const NEWS = ['New: Friday reminder, 4 PM. It comes even if the app is closed', 'Check volume: hear the alarm, set the volume'];
+const NEWS = ['The Friday reminder comes at 3:40 PM', 'On Friday one tap starts the alarm and plays it, so you can set the volume'];
 const KEY = 'shabbat-alarm', BOX = 'shabbat-alarm-media-5';
 const MIN = 6e4, HOUR = 36e5;
 const LAST = 6e3, EARLY = 30e3, TIGHT = 20 * MIN, HOLD = 4 * HOUR, REACH = 26 * HOUR;   // see above
@@ -231,7 +231,7 @@ const tidy = d => Array.isArray(d) ? [0, 1, 2, 3, 4, 5, 6].filter(x => d.include
 const before = read(KEY), had = before && typeof before === 'object' && !Array.isArray(before) ? before : {};
 const mine = 'way' in had, thing = o => mine && o && typeof o === 'object' && +o.due > 0 ? o : null;     // saved by this version or a later one?
 const inClock = !mine && (Array.isArray(had.mine) && had.mine.length > 0 || +had.step > 1);              // versions 8 and 9: alarms made in the Clock app
-const store = { alarms:bring(had), armed:thing(had.armed), log:thing(had.log), result:thing(had.result), way:[1, 2].includes(had.way) ? had.way : 0, sure:had.sure === true, route:ROUTES.includes(had.route) ? had.route : ROUTES[0], deaf:+had.deaf || 0, push:had.push && +had.push.at > 0 && typeof had.push.code === 'string' ? { at:+had.push.at, code:had.push.code } : null };
+const store = { alarms:bring(had), armed:thing(had.armed), log:thing(had.log), result:thing(had.result), way:[1, 2].includes(had.way) ? had.way : 0, sure:had.sure === true, asked:had.asked || '', route:ROUTES.includes(had.route) ? had.route : ROUTES[0], deaf:+had.deaf || 0, push:had.push && +had.push.at > 0 && typeof had.push.code === 'string' ? { at:+had.push.at, code:had.push.code } : null };
 const save = () => write(KEY, store);
 function bring(o) {                                   // the alarms of any version before
   const list = (Array.isArray(o.alarms) ? o.alarms : [{ time:valid(o.time) ? o.time : '08:00', days:[6], on:!!o.on, sound:o.sound }])
@@ -705,7 +705,7 @@ $('volume').addEventListener('click', () => { const n = agenda(Date.now()).find(
 let heardAt = 0, unsub = false;
 const b64 = b => btoa(String.fromCharCode(...new Uint8Array(b))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 const canPush = () => 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
-const friday = now => { const d = new Date(now); d.setHours(16, 0, 0, 0); d.setDate(d.getDate() - (d.getDay() + 2) % 7); if (d > now) d.setDate(d.getDate() - 7); return +d; };       // the last one that should have come
+const friday = now => { const d = new Date(now); d.setHours(15, 40, 0, 0); d.setDate(d.getDate() - (d.getDay() + 2) % 7); if (d > now) d.setDate(d.getDate() - 7); return +d; };       // the last one that should have come
 function reminder(now) {
   if (!store.push || unsub || !canPush() || Notification.permission !== 'granted') return 'off';
   if (!(heardAt > store.push.at)) return 'wait'; const f = friday(now); return f > store.push.at && now - f > 3 * HOUR && heardAt < f - HOUR ? 'stop' : 'on';
@@ -718,7 +718,7 @@ async function lookRemind() {
 function drawRemind(now) {
   const w = reminder(now), no = !canPush() || !installed && osm, bad = !no && Notification.permission === 'denied';
   put('remindText', no ? 'Open the app from your Home Screen first.' : bad ? 'iPhone blocks it.\nOpen Settings, Notifications, Shabbat Alarm, and allow it.'
-    : w === 'off' ? 'Every Friday at 4 PM: “Open the app, volume up.”\nIt comes even if the app is closed.' : w === 'wait' ? 'One more step. Tap Copy, then paste the code on GitHub.'
+    : w === 'off' ? 'Every Friday at 3:40 PM: “Open the app, volume up.”\nIt comes even if the app is closed.' : w === 'wait' ? 'One more step. Tap Copy, then paste the code on GitHub.'
     : w === 'stop' ? 'The last one did not come. Tap Copy and paste the code on GitHub again.' : 'It works ✓\nLast one: ' + new Date(heardAt).toLocaleDateString([], { weekday:'long' }) + ' ' + say(heardAt));
   put('remindGo', w === 'off' ? 'Turn on' : told2 > now ? 'Copied ✓' : 'Copy'); hide('remindGo', no || bad || w === 'on');
 }
@@ -738,6 +738,14 @@ $('remindGo').addEventListener('click', async () => {
   try { await navigator.clipboard.writeText(store.push.code); told2 = Date.now() + 4e3; } catch { pop('Copy did not work', 'Try again.', [], 'OK'); } draw();
 });
 setTimeout(lookRemind, 0); document.addEventListener('visibilitychange', () => { if (!document.hidden) lookRemind(); });
+const ASK = true; let askedAt = 0;
+function fridayCheck() {                              // Friday afternoon, the app is open: one tap gets it ready and plays the alarm, because the volume can only be set while it plays
+  const now = Date.now(), d = new Date(now), day = d.toDateString();
+  if (!ASK || document.hidden || framed || osm && !installed || d.getDay() !== 5 || d.getHours() < 12 || shabbat(now) || store.asked === day || now - askedAt < 30 * MIN || ring || trial || demo || anyOpen()) return;
+  const n = agenda(now)[0]; if (!n || n.due - now > REACH) return; askedAt = now;
+  pop('Shabbat is coming', 'Tap Play. While it plays, press volume up until it is loud.', [], 'Play', 'Later', () => { store.asked = day; save(); if (!fine(Date.now())) arm(); preview(n.sound); draw(); });
+}
+setInterval(fridayCheck, 1500);
 $('openTest').addEventListener('click', () => { open('tests'); draw(); });
 function test(s) {                                    // inside a tap
   const a = agenda(Date.now()).find(e => !e.trial) || store.alarms[0] || { sound:'sunrise', len:30 };

@@ -1,8 +1,8 @@
-# Friday, 4 PM on the clock of the phone: "Open the app, volume up". GitHub starts timed jobs late or drops some, so they start twice an hour (from Israel to California), and the first one waits for the exact minute.
+# Friday, 3:40 PM on the clock of the phone: "Open the app, volume up". GitHub starts timed jobs late or drops some, so they start twice an hour (from Israel to California), and the first one waits for the exact minute.
 name: reminder
 on:
   schedule:
-    - cron: '13,43 10-23 * * 5'
+    - cron: '13,53 10-23 * * 5'
   workflow_dispatch:
 permissions:
   actions: write
