@@ -1,0 +1,11 @@
+const { serve, launch, page, txt, nap, REPO } = require('./lib');
+(async () => { const st = await serve(REPO), b = await launch(); const MON = '2026-12-28T10:00:00-05:00'; const shot = (p, n) => p.screenshot({ path:__dirname + '/' + n + '.png' });
+  const al = [{ id:1, time:'08:00', days:[6], on:true, sound:'sunrise', len:30 }];
+  const p = await page(b, st, { iso:MON, store:{ alarms:al, mine:[], plan:{ time:'08:00', days:[6], min:5 } }, ctx:{ deviceScaleFactor:2 } });
+  await nap(500); await shot(p, '1-pop'); await p.click('#popYes'); await nap(1800); await shot(p, '2-ready');
+  await p.click('.open'); await nap(500); await shot(p, '3-edit'); await p.click('#openSounds'); await nap(500); await shot(p, '4-sounds'); await p.click('#sounds .done'); await p.click('#cancel');
+  await p.click('#openTest'); await nap(500); await shot(p, '5-test'); await p.click('[data-w="60"]'); await nap(1500); await shot(p, '6-count'); await p.evaluate(() => __jump(new Date(Date.now() + 57e3).toISOString())); await nap(2500); await shot(p, '7-ring');
+  await nap(31000); await shot(p, '8-heard'); await p.click('#yes'); await nap(200); await shot(p, '9-yes');
+  console.log(p.errs.join() || 'no errors', await p.evaluate(() => __L.join(' | ')));
+  const q = await page(b, st, { iso:MON, store:{ way:0, alarms:[...al, { id:2, time:'09:30', days:[1, 2, 3, 4, 5], on:false, sound:'oud', len:60 }] }, ctx:{ deviceScaleFactor:2 } }); await nap(300); if (await q.isVisible('#popYes')) await q.click('#popYes'); await q.reload(); await nap(400); await shot(q, 'a-off');
+  await b.close(); st.close(); })().catch(e => { console.log('CRASH', e); process.exit(1); });

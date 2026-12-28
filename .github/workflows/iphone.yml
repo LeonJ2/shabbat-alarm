@@ -1,0 +1,20 @@
+name: iphone
+on:
+  push:
+    branches: [iphone-test]
+permissions: { contents: read }
+concurrency: { group: "iphone-${{ github.sha }}", cancel-in-progress: false }
+jobs:
+  drive:
+    runs-on: macos-15
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { mode: "app-far", ring: 12600 }
+          - { mode: "app-soft", ring: 12600 }
+    name: ${{ matrix.mode }} ${{ matrix.ring }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: RING=${{ matrix.ring }} bash drive.sh "${{ matrix.mode }}"

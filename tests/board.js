@@ -1,0 +1,5 @@
+const { chromium } = require('playwright'); const fs = require('fs'); const D = __dirname + '/';
+const L = [['2-ready.png', 'Main screen'], ['3-edit.png', 'Change an alarm'], ['4-sounds.png', '17 sounds'], ['5-test.png', 'Test'], ['7-ring.png', 'When it rings'], ['1-pop.png', 'After an update']];
+(async () => { const b = await chromium.launch(), p = await b.newPage({ viewport:{ width:840, height:900 }, deviceScaleFactor:1.5 }); const img = f => 'data:image/png;base64,' + fs.readFileSync(D + f).toString('base64');
+  await p.setContent(`<style>body{margin:0;padding:28px;background:#f6ecea;font:600 24px system-ui,sans-serif;color:#3b0c1d;display:grid;grid-template-columns:1fr 1fr;gap:32px 28px;width:784px}figure{margin:0}figcaption{padding:0 4px 10px}img{width:100%;display:block;border-radius:34px}</style>` + L.map(([f, t]) => `<figure><figcaption>${t}</figcaption><img src="${img(f)}"></figure>`).join('')); await p.waitForTimeout(500);
+  await p.screenshot({ path:D + 'app-now.png', fullPage:true }); await b.close(); })();
