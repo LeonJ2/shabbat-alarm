@@ -490,7 +490,8 @@ function finish(byHand, replaced) {                   // the sound has already e
   const r = ring, now = Date.now(); if (!r) return; ring = null;
   const ok = !!byHand || sounded(r) > Math.min(5, r.len / 3), to = Math.min(now, r.end); r.plan.kill();
   const log = { due:r.ev.due, from:r.from, to, hidden:r.hidden, byHand:!!byHand, ok, gone:r.from, state:state() };
-  if (r.ev.trial) store.result = log; else { store.log = log; shut = false; if (!log.ok) missed = log; }
+  if (r.ev.trial) { store.result = log; if (!anyOpen()) open('tests'); }   // the Test page asks "Did you hear it?", also when it was closed before the ring
+  else { store.log = log; shut = false; if (!log.ok) missed = log; }
   expire(now); save();
   if (!replaced) settle();
 }
