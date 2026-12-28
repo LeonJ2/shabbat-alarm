@@ -11,8 +11,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        mac: [macos-15-intel, macos-15]
+        mac: [macos-15, macos-15-intel]
     steps:
       - uses: actions/checkout@v4
       - run: bash look.sh
-      - run: bash drive.sh "app-soft,app-soft-music,app"
+      - run: bash drive.sh "app-soft,app"

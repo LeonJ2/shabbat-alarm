@@ -15,7 +15,8 @@ xcodegen -q && xcodebuild build-for-testing -quiet -project Phone.xcodeproj -sch
 xcrun simctl shutdown "$U"; xcrun simctl boot "$U"; xcrun simctl bootstatus "$U" -b | tail -1; step "booted again with the icon"
 python3 server.py out/phone.txt & sleep 1; curl -s localhost:8080/set?mode=none
 out/ear > out/ear.txt 2>&1 &
-xcrun simctl spawn "$U" log stream --style compact --level info --predicate 'subsystem == "com.apple.WebKit" OR process == "runningboardd" OR process == "audiomxd" OR process == "mediaserverd" OR (process CONTAINS "WebKit" AND subsystem CONTAINS "audio") OR eventMessage CONTAINS "MUSIC"' > out/system.txt 2>&1 & 
+sleep 3; curl -s 'localhost:8080/log?m=SPEAKER&e=the+Mac+plays+a+sound'; for i in 1 2 3; do afplay /System/Library/Sounds/Submarine.aiff; done; sleep 2
+xcrun simctl spawn "$U" log stream --style compact --level info --predicate 'subsystem == "com.apple.WebKit" OR process == "runningboardd" OR process == "audiomxd" OR process == "mediaserverd" OR subsystem == "com.apple.coreaudio" OR (process CONTAINS "WebKit" AND subsystem CONTAINS "audio") OR eventMessage CONTAINS "MUSIC"' > out/system.txt 2>&1 & 
 ( n=0; while true; do n=$((n+1)); xcrun simctl io "$U" screenshot --type=jpeg "out/shots/$(printf %03d $n).jpg" >/dev/null 2>&1; sleep 6; done ) & 
 xcrun simctl openurl "$U" http://localhost:8080/; sleep 6
 t() { TEST_RUNNER_MODES="$MODES" TEST_RUNNER_RING="$RING" xcodebuild test-without-building -project Phone.xcodeproj -scheme Drive -destination "id=$U" -derivedDataPath dd -only-testing:"Drive/Drive/$1" 2>&1 | grep -E "error:|passed|failed|Executed" | head -20; step "$1 finished"; }
