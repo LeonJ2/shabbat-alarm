@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Shabbat Alarm</title>
-<meta name="version" content="20">
+<meta name="version" content="21">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3b0c1d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -56,6 +56,10 @@ h1{font-size:21px;line-height:1.1}
 .rows b{font-weight:500;color:var(--soft);white-space:nowrap;margin-left:12px}
 .rows b::after{content:"";display:inline-block;width:8px;height:8px;margin:0 2px 2px 10px;border:solid var(--soft);border-width:2px 2px 0 0;transform:rotate(45deg)}
 .rows #nap b::after{display:none}
+#wakeGet{display:block;line-height:52px;text-align:center;text-decoration:none}
+#wakeGo{margin-top:10px}
+#wakeKey{display:block;width:100%;box-sizing:border-box;margin-top:10px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:16px}
+#wakeGet[hidden],#wakeKey[hidden]{display:none}
 .rows select{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;font-size:16px}
 footer{position:-webkit-sticky;position:sticky;bottom:0;margin-top:auto;padding:16px 0 max(12px,env(safe-area-inset-bottom));background:var(--bg);text-align:center}
 .big{width:100%;height:52px;border-radius:26px;font-size:17px;font-weight:700;background:var(--hot);color:var(--hotink)}
@@ -98,7 +102,7 @@ h3{font-size:14px;font-weight:500;color:var(--soft)}
 #testBig{font-size:19px;font-weight:600;color:var(--hot);font-variant-numeric:tabular-nums}
 #testSmall{font-size:14px;color:var(--soft);white-space:pre-line}
 .mid{margin-top:10px;text-align:center}
-#remindText{margin:4px 0 18px;font-size:15px;line-height:1.5;white-space:pre-line}
+#remindText,#wakeText{margin:4px 0 18px;font-size:15px;line-height:1.5;white-space:pre-line}
 #heard{display:grid;grid-template-columns:1fr 1fr;grid-gap:10px;width:100%;margin-top:12px}
 #heard button{height:46px;border-radius:23px;background:var(--bg);font-weight:600}
 #heard #yes{background:var(--hot);color:var(--hotink)}
@@ -149,7 +153,7 @@ h3{font-size:14px;font-weight:500;color:var(--soft)}
 
 <div id="more" class="sheet" role="dialog" aria-modal="true" aria-labelledby="mh" hidden><div class="card" tabindex="-1">
   <header><h2 id="mh">More</h2><button class="done" type="button">Done</button></header>
-  <div class="rows"><button id="volume" type="button"><span>Check volume</span><b id="volumeState"></b></button><button id="openRemind" type="button"><span>Friday reminder</span><b id="remindState"></b></button><button id="openTest" type="button"><span>Test</span><b id="testState"></b></button><p id="nap"><span>Sleep mode</span><b id="napState"></b></p></div>
+  <div class="rows"><button id="volume" type="button"><span>Check volume</span><b id="volumeState"></b></button><button id="openRemind" type="button"><span>Friday reminder</span><b id="remindState"></b></button><button id="openTest" type="button"><span>Test</span><b id="testState"></b></button><button id="openWake" type="button"><span>Wake-up message</span><b id="wakeState"></b></button><p id="nap"><span>Sleep mode</span><b id="napState"></b></p></div>
   <p class="mid"><button id="version" class="small" type="button"></button></p>
 </div></div>
 
@@ -169,6 +173,14 @@ h3{font-size:14px;font-weight:500;color:var(--soft)}
   <header><h2 id="rh">Friday reminder</h2><button class="done" type="button">Done</button></header>
   <p id="remindText"></p>
   <button id="remindGo" class="big" type="button"></button>
+</div></div>
+
+<div id="wake" class="sheet" role="dialog" aria-modal="true" aria-labelledby="wh" hidden><div class="card" tabindex="-1">
+  <header><h2 id="wh">Wake-up message</h2><button class="done" type="button">Done</button></header>
+  <p id="wakeText"></p>
+  <a id="wakeGet" class="big" target="_blank" rel="noopener">1. Get the key</a>
+  <button id="wakeGo" class="big" type="button"></button>
+  <input id="wakeKey" type="password" placeholder="Or paste it here" aria-label="Key" autocomplete="off" autocapitalize="off" spellcheck="false">
 </div></div>
 
 <div id="pop" class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="popTitle" hidden><div class="card" tabindex="-1">
@@ -209,7 +221,7 @@ h3{font-size:14px;font-weight:500;color:var(--soft)}
    Never set navigator.mediaSession and never connect anything to ctx.destination while waiting: both bring a player. */
 const $ = id => document.getElementById(id);
 const VERSION = +document.querySelector('meta[name=version]').content;
-const NEWS = ['Airplane mode or no internet: the app stays awake so that the alarm rings', 'Sleep mode works every night'];
+const NEWS = ['A wake-up message before every alarm, by itself', 'Turn it on once: More, Wake-up message'];
 const KEY = 'shabbat-alarm', BOX = 'shabbat-alarm-media-5';
 const MIN = 6e4, HOUR = 36e5;
 const LAST = 6e3, EARLY = 30e3, TIGHT = 20 * MIN, HOLD = 4 * HOUR, REACH = 26 * HOUR, DEEP = 2 * HOUR;   // see above
@@ -245,7 +257,9 @@ const tidy = d => Array.isArray(d) ? [0, 1, 2, 3, 4, 5, 6].filter(x => d.include
 const before = read(KEY), had = before && typeof before === 'object' && !Array.isArray(before) ? before : {};
 const mine = 'way' in had, thing = o => mine && o && typeof o === 'object' && +o.due > 0 ? o : null;     // saved by this version or a later one?
 const inClock = !mine && (Array.isArray(had.mine) && had.mine.length > 0 || +had.step > 1);              // versions 8 and 9: alarms made in the Clock app
-const store = { alarms:bring(had), armed:thing(had.armed), log:thing(had.log), result:thing(had.result), way:[1, 2].includes(had.way) ? had.way : 0, sure:had.sure === true, asked:had.asked || '', can:Math.min(2, +had.can || 0), route:ROUTES.includes(had.route) ? had.route : ROUTES[0], deaf:+had.deaf || 0, push:had.push && +had.push.at > 0 && typeof had.push.code === 'string' ? { at:+had.push.at, code:had.push.code } : null };
+const DAYS3 = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], KEYS = /^github_pat_\w{20,}$/;
+const store = { alarms:bring(had), armed:thing(had.armed), log:thing(had.log), result:thing(had.result), way:[1, 2].includes(had.way) ? had.way : 0, sure:had.sure === true, asked:had.asked || '', can:Math.min(2, +had.can || 0), route:ROUTES.includes(had.route) ? had.route : ROUTES[0], deaf:+had.deaf || 0, push:had.push && +had.push.at > 0 && typeof had.push.code === 'string' ? { at:+had.push.at, code:had.push.code } : null,
+  gh:had.gh && typeof had.gh.key === 'string' && KEYS.test(had.gh.key) ? { key:had.gh.key, sent:String(had.gh.sent || ''), bad:+had.gh.bad || 0, off:!!had.gh.off } : null };
 const save = () => write(KEY, store);
 function bring(o) {                                   // the alarms of any version before
   const list = (Array.isArray(o.alarms) ? o.alarms : [{ time:valid(o.time) ? o.time : '08:00', days:[6], on:!!o.on, sound:o.sound }])
@@ -495,6 +509,7 @@ const settling = () => { rest = alive() ? Date.now() + REST : 0; };
 const state = () => [VERSION, osm ? osm[1] + '.' + osm[2] : '-', 'w' + store.way + (store.sure ? '+' : ''), 'r' + ROUTES.indexOf(store.route), mode[0] + (steady ? 1 : 0), 'L' + lost, 'B' + won + '/' + denied, 'S' + Math.round(slept / 1000), 'F' + Math.round(froze / 1000), store.can ? 'C' + store.can : '', cut() ? 'X' : '', ctx ? ctx.state.slice(0, 3) : '-', trouble.slice(0, 10)].filter(Boolean).join(' ');
 function note(ev, now) { beat = now; store.armed = { due:ev.due, beat:now, trial:!!ev.trial, state:state() }; save(); }   // tells the next start what happened
 function change() {                                   // after a switch, an edit or a test button
+  setTimeout(() => inform(true), 0);
   save(); expire(Date.now()); clearPlans();
   if (agenda(Date.now()).length) arm(); else if (armed && !ring) off();
   tick();
@@ -651,6 +666,7 @@ function draw() {
   put('volumeState', demo ? 'Press volume up' : '');
   put('remindState', { off:'Off', wait:'Not finished', stop:'Stopped', on:'On ✓' }[reminder(now)]);
   if (!$('remind').hidden) drawRemind(now);
+  put('wakeState', wakeWay()); if (!$('wake').hidden) drawWake();
   put('testState', trial ? left(trial.due - now) : '');
   const g = store.log, show = g && !shut && now - g.due < 36 * HOUR;
   hide('last', !show);
@@ -673,7 +689,7 @@ function list() {
 }
 
 /* ---------- sheets ---------- */
-const SHEETS = ['edit', 'more', 'tests', 'sounds', 'remind', 'pop'];
+const SHEETS = ['edit', 'more', 'tests', 'sounds', 'remind', 'wake', 'pop'];
 const anyOpen = () => SHEETS.some(s => !$(s).hidden);
 let back = null, yes = null;
 function open(id) { if (!anyOpen()) back = document.activeElement; $(id).hidden = false; const c = $(id).firstElementChild; c.scrollTop = 0; c.focus({ preventScroll:true }); $('home').inert = true; }
@@ -766,6 +782,50 @@ function drawRemind(now) {
   put('remindGo', w === 'off' ? 'Turn on' : told2 > now ? 'Copied ✓' : 'Copy'); hide('remindGo', no || bad || w === 'on');
 }
 let told2 = 0;
+
+/* The wake-up message before every alarm. GitHub sends it (.github/workflows/wake.yml), so GitHub must know the times. The app writes them, scrambled with
+   the key of the reminder, into the variable WAKE of the repository, each time that they change. For that it has a key that the user makes once on GitHub.
+   It opens nothing but the variables of this one repository.   store.gh: { key, sent: the times that GitHub has, bad: the last refusal, off } */
+const HUB = 'https://api.github.com/repos/LeonJ2/shabbat-alarm/actions/variables';
+$('wakeGet').href = 'https://github.com/settings/personal-access-tokens/new?name=Shabbat+Alarm&description=Alarm+times+for+the+wake-up+message&target_name=LeonJ2&expires_in=none&actions_variables=write';
+let telling = false, tellAt = 0;
+function times(now) {                                 // what GitHub has to know
+  const weekly = {}, once = []; if (!store.gh.off) for (const a of store.alarms) if (a.on) { for (const d of a.days) (weekly[DAYS3[d]] = weekly[DAYS3[d]] || []).push(a.time); if (!a.days.length && a.at > now) once.push(+a.at); }
+  const w = {}; for (const d of DAYS3) if (weekly[d]) w[d] = [...new Set(weekly[d])].sort();
+  return JSON.stringify({ zone:Intl.DateTimeFormat().resolvedOptions().timeZone, weekly:w, once:once.sort((x, y) => x - y) });
+}
+async function scramble(text) {
+  const e = new TextEncoder(), k = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', e.encode('alarm-times:' + JSON.parse(store.push.code).key)), 'AES-GCM', false, ['encrypt']), iv = crypto.getRandomValues(new Uint8Array(12));
+  const c = new Uint8Array(await crypto.subtle.encrypt({ name:'AES-GCM', iv }, k, e.encode(text))), all = new Uint8Array(12 + c.length); all.set(iv); all.set(c, 12); return b64(all);
+}
+async function inform(force) {
+  if (!store.gh || !store.push || telling || !force && Date.now() < tellAt) return; const g = store.gh, plain = times(Date.now()); if (plain === g.sent && !g.bad) return;
+  telling = true; tellAt = Date.now() + 3e4;
+  try {
+    const body = JSON.stringify({ name:'WAKE', value:await scramble(plain) }), ask = (method, end) => fetch(HUB + end, { method, body, keepalive:true, cache:'no-store', headers:{ Authorization:'Bearer ' + g.key, 'Content-Type':'application/json' } });
+    let r = await ask('PATCH', '/WAKE'); if (r.status === 404) r = await ask('POST', '');
+    if (store.gh === g) { if (r.ok) { g.sent = plain; g.bad = 0; tellAt = 0; if (g.off) store.gh = null; } else g.bad = r.status; save(); }
+  } catch {}                                          // no internet: later
+  telling = false; draw();
+}
+function wakeWay() { const g = store.gh; return !g || g.off ? 'Off' : [401, 403, 404, 422].includes(g.bad) ? 'Stopped' : g.sent && g.sent === times(Date.now()) ? 'On ✓' : 'Saving…'; }
+function drawWake() {
+  const w = wakeWay(), first = !store.push, off = w === 'Off' || w === 'Stopped';
+  put('wakeText', first ? 'First turn on the Friday reminder.' : w === 'On ✓' ? 'It works ✓\nEvery alarm gets a message 20 and 6 minutes before. New alarms too.' : w === 'Saving…' ? 'Sending your alarms to GitHub…'
+    : (w === 'Stopped' ? 'GitHub did not take this key. Make a new one.\n' : '') + 'Do this once:\nOn GitHub tap “Only select repositories”, choose shabbat-alarm, tap “Generate token”, and copy it. Then come back here.');
+  hide('wakeGet', first || !off); hide('wakeKey', first || !off); hide('wakeGo', first); put('wakeGo', off ? '2. Paste the key' : 'Turn off');
+}
+function useKey(t) {
+  const k = String(t || '').trim(); $('wakeKey').value = ''; if (!KEYS.test(k)) return pop('That is not the key', 'It begins with github_pat_.\nCopy it on GitHub, then try again.', [], 'OK');
+  store.gh = { key:k, sent:'', bad:0, off:false }; save(); draw(); inform(true);
+}
+$('openWake').addEventListener('click', () => { close('more'); open('wake'); draw(); });
+$('wakeGo').addEventListener('click', async () => {
+  if (!['Off', 'Stopped'].includes(wakeWay())) { store.gh.off = true; save(); draw(); return inform(true); }
+  let t = ''; try { t = await navigator.clipboard.readText(); } catch { return $('wakeKey').focus(); } useKey(t);
+});
+$('wakeKey').addEventListener('input', () => { if (KEYS.test($('wakeKey').value.trim())) useKey($('wakeKey').value); });
+setInterval(() => { if (!document.hidden) inform(); }, 3e3); document.addEventListener('visibilitychange', () => inform()); addEventListener('online', () => inform(true));
 $('openMore').addEventListener('click', () => { open('more'); draw(); });
 $('openRemind').addEventListener('click', () => { close('more'); open('remind'); lookRemind(); });
 $('remindGo').addEventListener('click', async () => {
