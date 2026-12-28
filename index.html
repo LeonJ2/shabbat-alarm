@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Shabbat Alarm</title>
-<meta name="version" content="19">
+<meta name="version" content="20">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3b0c1d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -203,11 +203,13 @@ h3{font-size:14px;font-weight:500;color:var(--soft)}
    the ring. GitHub can wake the phone too: .github/workflows/wake.yml sends a push shortly before the ring, sw.js passes it on to this page.
    It holds from the opening on, as before, as long as one of these is not known: iPhone lets the app wait soft (`way`, `sure`: 5 minutes in
    the background), and lets it take the sound from there (`can`: tried twice, in silence, when the phone wakes from a sleep long after the last
-   hold, see `attempt`; a refusal or a missed ring takes it back). A sleep longer than DEEP is a warning: it holds from then on. What is left: no push, and a first sleep longer than HOLD.
+   hold, see `attempt`; a refusal or a missed ring takes it back). Without internet no
+   push can come and the phone has fewer reasons to wake up, so then it stays awake too (`dark`).
+   Every other time that it takes the sound back in the background, after music for example, counts as a try as well (`proof`). A sleep longer than DEEP is a warning: it holds from then on. What is left: no push, and a first sleep longer than HOLD.
    Never set navigator.mediaSession and never connect anything to ctx.destination while waiting: both bring a player. */
 const $ = id => document.getElementById(id);
 const VERSION = +document.querySelector('meta[name=version]').content;
-const NEWS = ['Sleep mode: uses much less battery before the alarm', 'Works by itself, nothing to do'];
+const NEWS = ['Airplane mode or no internet: the app stays awake so that the alarm rings', 'Sleep mode works every night'];
 const KEY = 'shabbat-alarm', BOX = 'shabbat-alarm-media-5';
 const MIN = 6e4, HOUR = 36e5;
 const LAST = 6e3, EARLY = 30e3, TIGHT = 20 * MIN, HOLD = 4 * HOUR, REACH = 26 * HOUR, DEEP = 2 * HOUR;   // see above
@@ -378,9 +380,13 @@ const awake = () => clips() ? hush : [live];          // what keeps the app awak
 const play = el => { try { const p = el.play(); if (p) p.catch(e => { trouble = e.name; }); } catch (e) { trouble = e.name; } };
 const session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch {} };
 let deep = 0;                                         // when the phone last woke from a very long sleep
-const sleeps = () => !store.way && store.sure && store.can > 1;
+let dark = 0;                                         // how long there has been no internet, in ms that the phone was awake. A sleeping phone may leave the Wi-Fi for a moment, that does not count
+const cut = () => dark > 1e4;
+const trusts = () => !store.way && store.sure;        // iPhone does not stop the app when it waits soft
+const sleeps = () => trusts() && store.can > 1 && !cut();
+const EVE = 14 * HOUR;
 const reach = () => sleeps() ? HOLD : REACH;          // from when on the app keeps the phone awake
-const firm = (wait, now) => wait <= HOLD || wait <= REACH && (!sleeps() || now - deep < 14 * HOUR);
+const firm = (wait, now) => wait <= HOLD || wait <= (sleeps() ? now - deep < EVE ? EVE : 0 : store.can > 1 && trusts() ? EVE : REACH);
 const north = (() => { const y = new Date().getFullYear(), o = m => new Date(y, m, 1).getTimezoneOffset(); return o(0) > o(6); })();
 const shabbat = t => { const d = new Date(t), h = d.getHours(); return d.getDay() === 6 ? h < 17 : d.getDay() === 5 && h >= (north && d.getMonth() % 10 < 2 ? 18 : 21); };   // in winter it begins early
 const alive = () => !!ctx && ctx.state !== 'closed' && awake().some(q => !q.paused);
@@ -400,6 +406,7 @@ function feed(on) {                                   // silence for the joined 
 }
 const valve = on => { try { for (const t of out.stream.getAudioTracks()) if (t.enabled !== on) t.enabled = on; } catch {} };   // shut: the phone's output stops, and the element goes on as if it played, so the app stays awake
 function take(now, fresh) {                           // hold
+  if (mode === 'soft') proof = hid && performance.now() - calm > 15e3 ? now : 0;
   tries = steady ? 1 : tries + 1; mode = 'hold'; got = asked = now; steady = false; kicked = !document.hidden; base = ctx.currentTime; session('playback'); feed(true); valve(true);
   if (!fresh && !flows(now)) engine(false); awake().forEach(q => { q.pause(); play(q); }); engine(true);
 }
@@ -410,7 +417,7 @@ const felt = () => { if (armed || ring || demo) setTimeout(tick, 60); };
 function run() {                                      // after a start: make sure that the output runs; then the engine may be switched off
   if (steady) return; engine(true);
   if (ctx.currentTime - base < .8) return;
-  if (kicked || clips()) { steady = true; if (hid) won++; } else { kicked = true; base = ctx.currentTime; live.pause(); play(live); }   // started in the background: once more, now that the phone surely gives the sound
+  if (kicked || clips()) { steady = true; if (hid) won++; doubt = hid ? Date.now() : 0; } else { kicked = true; base = ctx.currentTime; live.pause(); play(live); }   // started in the background: once more, now that the phone surely gives the sound
 }
 function wav(chan, rate) {                            // samples -> a sound file in memory
   const n = chan.length, v = new DataView(new ArrayBuffer(44 + n * 2)), w = (o, s) => { for (let i = 0; i < 4; i++) v.setUint8(o + i, s.charCodeAt(i)); };
@@ -485,7 +492,7 @@ const settling = () => { rest = alive() ? Date.now() + REST : 0; };
 /* For a screenshot, if something went wrong: version, iPhone software, way and + if sure, route, h(old) or s(oft), output running or not,
    times that another app took the sound, times that the app got it back unseen / did not, seconds the phone slept, seconds the
    app was frozen, engine state, last error. */
-const state = () => [VERSION, osm ? osm[1] + '.' + osm[2] : '-', 'w' + store.way + (store.sure ? '+' : ''), 'r' + ROUTES.indexOf(store.route), mode[0] + (steady ? 1 : 0), 'L' + lost, 'B' + won + '/' + denied, 'S' + Math.round(slept / 1000), 'F' + Math.round(froze / 1000), store.can ? 'C' + store.can : '', ctx ? ctx.state.slice(0, 3) : '-', trouble.slice(0, 10)].filter(Boolean).join(' ');
+const state = () => [VERSION, osm ? osm[1] + '.' + osm[2] : '-', 'w' + store.way + (store.sure ? '+' : ''), 'r' + ROUTES.indexOf(store.route), mode[0] + (steady ? 1 : 0), 'L' + lost, 'B' + won + '/' + denied, 'S' + Math.round(slept / 1000), 'F' + Math.round(froze / 1000), store.can ? 'C' + store.can : '', cut() ? 'X' : '', ctx ? ctx.state.slice(0, 3) : '-', trouble.slice(0, 10)].filter(Boolean).join(' ');
 function note(ev, now) { beat = now; store.armed = { due:ev.due, beat:now, trial:!!ev.trial, state:state() }; save(); }   // tells the next start what happened
 function change() {                                   // after a switch, an edit or a test button
   save(); expire(Date.now()); clearPlans();
@@ -496,16 +503,23 @@ let asked0 = 0, trying = 0, tried0 = 0, tries0 = 0;               // the attempt
 function attempt(now, next, asleep) {                 // asleep: the phone has slept until this moment, so nobody is listening to anything
   if (trying) {
     const had = steady && mode === 'hold', no = !had && (denied > tries0 || now - trying > 2e4), left = !hid || taken && denied === tries0;
-    if (left || no || had && now - trying > 3e4) { if (!left && !no) { store.can++; save(); } else if (no) { store.can = 0; save(); } trying = 0; if (mode === 'hold' && next && next.due - now > HOLD && (sleeps() || next.due - now > REACH)) share(now); }
+    if (left || no || had && now - trying > 4e4) { if (no) { store.can = 0; save(); } trying = 0; if (mode === 'hold' && next && next.due - now > HOLD && next.due - now > reach()) share(now); }
   } else if (asleep && hid && store.can < 2 && !store.way && mode === 'soft' && performance.now() - calm > 15e3 && now - asked0 > 2 * HOUR && !trial && !ring && !demo && next && now - tried0 > 2 * HOUR) { trying = tried0 = now; tries0 = denied; }
 }
-function sound(now, wait) {                           // who has the sound now, this app or the others?
+let proof = 0, proved = 0;                            // taking the sound in the background, long after the last hold, since;  when that last worked
+let doubt = 0;                                        // when the sound was last taken in the background. If music began in that moment, iPhone leaves the app in "ambient" and does not say so, and the ring would be silent. So it is taken again when the app is opened, and three times before the ring
+const doubtful = (now, wait) => doubt && mode === 'hold' && steady && !ring && !demo && now - doubt > 1e4 && (!hid || [TIGHT, 10 * MIN, 3 * MIN].some(t => wait <= t && doubt < now + wait - t));
+function sound(now, wait) {
+  if (proof && (mode !== 'hold' || !hid)) proof = 0;
+  else if (proof && steady && now - proof > 3e4) { proof = 0; if (store.can < 2 && now - proved > HOUR) { proved = now; store.can++; save(); } }
+  if (doubtful(now, wait)) { doubt = hid ? now : 0; session('auto'); session('playback'); if (!hid) redo = true; }   // behind a locked screen nothing may stop for this, not even for a moment, or the phone falls asleep
+                            // who has the sound now, this app or the others?
   const must = !!ring || !!demo || wait <= LAST, still = now < rest, gone = awake().every(q => q.paused);
   const own = must || wait <= REACH && shabbat(now) && shabbat(now + wait) && (mode === 'hold' || taken && wait <= 9 * HOUR);   // nobody plays music now, so it was a call: ask again and again until it is over
   if (mode === 'hold' && now - got > 500 && gone) {                             // another app or a call has taken it
     lost++; if (demo) { stopDemo(); rest = 0; return settle(); } if (!own) { taken = true; rest = 0; }
   }
-  if (mode === 'hold' && !own && !steady && now - got > 9e3) { taken = true; denied++; if (store.can && wait <= HOLD) { store.can = 0; save(); } }   // the phone does not give it
+  if (mode === 'hold' && !own && !steady && now - got > 9e3) { taken = true; denied++; if (store.can && (proof || wait <= HOLD)) { store.can = 0; save(); } }   // the phone does not give it
   const want = own || !taken && (still && mode === 'hold' || wait <= EARLY || tight && wait <= TIGHT || night && firm(wait, now) || sleeps() && wait <= HOLD && shabbat(now) || trying > 0 || wait <= reach() && (mode === 'hold' || !hid));
   if (want && (mode !== 'hold' || redo || gone && now - got > 1e3 || must && !flows(now) && now - got > 3e3 || !must && own && !steady && now - got > Math.min(6, tries) * 1e4)) { redo = false; take(now); }
   else if (!want && mode === 'hold') share(now);
@@ -581,8 +595,9 @@ function stopDemo() { if (demo && demo.plan) { demo.plan.kill(); settling(); } d
 
 function tick() {
   const now = Date.now(), run0 = performance.now(), gap = now - last, idle = run0 - lastRun; last = now; lastRun = run0;
+  dark = navigator.onLine !== false ? 0 : hid ? dark + Math.min(idle, 6e3) : 1e9;
   if (ctx && ctx.currentTime !== seenT) { seenT = ctx.currentTime; seenAt = now; }
-  const asleep = armed && gap - idle > 2500; if (asleep) { slept += gap - idle; if (gap - idle > DEEP) deep = now; if (hid) { night = true; taken = false; if (mode === 'hold') redo = true; } }   // performance.now() stands still while the phone sleeps
+  const asleep = armed && gap - idle > 2500; if (asleep) { slept += gap - idle; if (gap - idle > DEEP) deep = now; if (hid) { night = true; taken = false; if (mode === 'hold') { redo = true; got = now; } } }   // performance.now() stands still while the phone sleeps
   if (armed && hid && idle > 25e3) { froze += idle; store.sure = false; if (store.way < 2) store.way = mode === 'hold' && alive() ? 2 : 1; save(); }   // the phone was awake, but iPhone had stopped the app: this way does not work here
   else if (armed && hid && mode === 'soft' && run0 - calm > 5 * MIN && !store.way && !store.sure) { store.sure = true; save(); }   // iPhone would have stopped it long ago
   if (rest && now >= rest) { rest = 0; if (!armed && !ring && !demo) off(); }
@@ -632,7 +647,7 @@ function draw() {
   put('status', demo && !anyOpen() ? 'Press volume up' : trial ? 'Test in ' + left(trial.due - now) : !nx || !up ? '' : far && store.way > 0 ? 'Next: ' + when : steady || mode === 'hold' ? 'Ready ✓' : 'Starting…');
   put('note', trial ? 'Lock the phone now.' : nx && up ? far && store.way > 0 ? eve : 'Rings ' + when + (far ? '.\nDon’t swipe the app away.\n' + eve : '.\nDon’t swipe the app away.')
     : osm && !installed && !framed ? 'First tap Share, then Add to Home Screen.' : nx ? (hint || (stuck(now) ? 'It did not start. Tap again.' : 'Tap it once.')) + '\nThen it rings ' + when + '.' : store.alarms.length ? 'All alarms are off.' : '');
-  put('napState', store.way ? 'Off' : sleeps() ? 'On ✓' : 'Getting ready');
+  put('napState', store.way ? 'Off' : cut() ? 'Off, no internet' : sleeps() ? 'On ✓' : 'Getting ready');
   put('volumeState', demo ? 'Press volume up' : '');
   put('remindState', { off:'Off', wait:'Not finished', stop:'Stopped', on:'On ✓' }[reminder(now)]);
   if (!$('remind').hidden) drawRemind(now);
