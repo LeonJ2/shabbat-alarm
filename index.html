@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Shabbat Alarm</title>
-<meta name="version" content="12">
+<meta name="version" content="13">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3b0c1d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -123,7 +123,7 @@ h3{font-size:17px}
   <p id="last" role="status" hidden></p>
   <ul id="alarms" aria-label="Alarms"></ul>
   <p id="empty" hidden>No alarms. Tap + to add one.</p>
-  <div class="rows"><button id="openTest" type="button"><span>Test</span><b id="testState"></b></button></div>
+  <div class="rows"><button id="volume" type="button"><span>Check volume</span><b id="volumeState"></b></button><button id="openTest" type="button"><span>Test</span><b id="testState"></b></button></div>
   <footer>
     <button id="start" class="big" type="button" hidden>Turn on</button>
     <p id="status"></p>
@@ -188,13 +188,13 @@ h3{font-size:17px}
    Never set navigator.mediaSession and never connect anything to ctx.destination while waiting: both bring a player. */
 const $ = id => document.getElementById(id);
 const VERSION = +document.querySelector('meta[name=version]').content;
-const NEWS = ['8 famous old songs on oud and kanun', 'Stronger after phone calls, music and voice messages', 'Uses less battery after it rings'];
+const NEWS = ['The alarm is louder', 'New button: Check volume'];
 const KEY = 'shabbat-alarm', BOX = 'shabbat-alarm-media-5';
 const MIN = 6e4, HOUR = 36e5;
 const LAST = 6e3, EARLY = 30e3, TIGHT = 20 * MIN, HOLD = 4 * HOUR, REACH = 26 * HOUR;   // see above
 const TAIL = .5, REST = 2500;                         // seconds, ms: the quiet end of every sound
 const NEAR = 90e3, LATE = 10 * MIN;                   // prepare the ring; a phone that slept or a call may delay it by this much
-const PAD = .15, RATE = 44100;                        // every tone file has PAD seconds of its loop repeated at both ends
+const GAIN = 1.8, PAD = .15, RATE = 44100;                        // every tone file has PAD seconds of its loop repeated at both ends
 const SOUNDS = [                                      // id, name, loop length in samples
   ['Famous old songs', ['lamma', 'Lamma Bada', 1002273], ['helwa', 'El Helwa Di', 1076339], ['sham', 'Ya Mal El Sham', 814154], ['shalabiya', 'El Bint El Shalabiya', 738419], ['banat', 'Ya Banat Iskandaria', 962182], ['zein', 'Ah Ya Zein', 970200], ['shahnaz', 'Longa Shahnaz', 962182], ['hava', 'Hava Nagila', 962182]],
   ['Piano', ['sunrise', 'Sunrise', 920348], ['scales', 'Piano scales', 846720], ['waltz', 'Piano waltz', 793800], ['grand', 'Deep piano', 962182]],
@@ -308,12 +308,19 @@ async function stored(id, anew) {                     // a sound file: the phone
   } catch (e) { if (r) return r; throw e; }
 }
 const bytes = async (id, anew) => raw[id] && !anew ? raw[id] : (await stored(id, anew)).arrayBuffer();
+function louder(b, from, loop) {                      // a page cannot turn up the phone's volume, so the sound itself is made as loud as it can be without distortion
+  const r = b.sampleRate, a = Math.round(from * r), p = Math.round(loop * r), m = Math.round(loop * 100), k = p / m, top = new Float32Array(m), low = new Float32Array(m), knob = new Float32Array(m), l = []; let j, q, x;
+  for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); l.push(d); for (let i = 0; i < p; i++) { x = Math.abs(d[a + i]); j = Math.min(m - 1, i / k | 0); if (x > top[j]) top[j] = x; } }
+  for (j = 0; j < m; j++) { x = 0; for (q = -3; q < 4; q++) x = Math.max(x, top[(j + q + m) % m]); low[j] = Math.min(GAIN, .95 / Math.max(x, 1e-6)); }      // 10 ms steps, in a circle: the sound is a loop
+  for (j = 0; j < m; j++) { x = 0; for (q = -2; q < 3; q++) x += low[(j + q + m) % m]; knob[j] = x / 5; }
+  for (const d of l) for (let i = 0; i < d.length; i++) { x = ((i - a) % p + p) % p / k; j = Math.min(m - 1, x | 0); x -= j; d[i] *= knob[j] * (1 - x) + knob[(j + 1) % m] * x; }
+}
 function decode(id) {                                 // gives a sound ready to play; at worst the built-in beep
   if (!busy[id]) busy[id] = (async () => {
     for (const anew of [false, true]) try {
       const b = await bytes(id, anew), buf = await new Promise((ok, no) => { const p = ctx.decodeAudioData(b.slice(0), ok, no); if (p && p.catch) p.catch(no); });
       if (buf.duration < TONE[id].loop + PAD) throw Error('damaged');
-      raw[id] = b; return ready[id] = { buf, from:PAD, loop:TONE[id].loop };
+      raw[id] = b; louder(buf, PAD, TONE[id].loop); return ready[id] = { buf, from:PAD, loop:TONE[id].loop };
     } catch {}
     setTimeout(() => { delete busy[id]; }, 5e3); return beep();   // may be tried again
   })();
@@ -586,6 +593,7 @@ function draw() {
   put('status', trial ? 'Test in ' + left(trial.due - now) : !nx || !up ? '' : far && store.way > 0 ? 'Next: ' + when : steady || mode === 'hold' ? 'Ready ✓' : 'Starting…');
   put('note', trial ? 'Lock the phone now.' : nx && up ? far && store.way > 0 ? eve : 'Rings ' + when + (far ? '.\nDon’t swipe the app away.\n' + eve : '.\nVolume up. Lock the phone.\nDon’t swipe the app away.')
     : osm && !installed && !framed ? 'First tap Share, then Add to Home Screen.' : nx ? (hint || (stuck(now) ? 'It did not start. Tap again.' : 'Tap it once.')) + '\nThen it rings ' + when + '.' : store.alarms.length ? 'All alarms are off.' : '');
+  put('volumeState', demo && !anyOpen() ? 'Press volume up' : 'Listen');
   put('testState', trial ? left(trial.due - now) : '');
   const g = store.log, show = g && !shut && now - g.due < 36 * HOUR;
   hide('last', !show);
@@ -674,6 +682,7 @@ $('openSounds').addEventListener('click', () => { open('sounds'); draw(); const 
 
 /* ---------- test: rings like the next alarm ---------- */
 $('whens').innerHTML = WHENS.map(([s, t]) => `<button type="button" data-w="${s}">${t}</button>`).join('');
+$('volume').addEventListener('click', () => { const n = agenda(Date.now()).find(e => !e.trial); preview(demo ? demo.id : n ? n.sound : 'sunrise'); draw(); });     // while it plays, the buttons of the phone change the right volume
 $('openTest').addEventListener('click', () => { open('tests'); draw(); });
 function test(s) {                                    // inside a tap
   const a = agenda(Date.now()).find(e => !e.trial) || store.alarms[0] || { sound:'sunrise', len:30 };
