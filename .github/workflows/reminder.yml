@@ -37,5 +37,5 @@ jobs:
         with: { path: sent, key: 'sent-${{ steps.when.outputs.day }}' }
       - name: Stay switched on (GitHub stops timed jobs after 60 quiet days)
         if: always()
-        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/reminder.yml/enable" || true
+        run: for w in reminder wake; do gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/$w.yml/enable" || true; done
         env: { GH_TOKEN: '${{ github.token }}' }

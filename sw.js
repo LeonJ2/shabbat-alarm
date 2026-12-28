@@ -1,6 +1,6 @@
 // Makes the app open without internet. Online, the page always comes from the network, so a new version shows on the next opening.
 // When this file changes, set the number in V to the version of the page. Raise M only when a sound or an icon changes.
-const V = 'shabbat-alarm-app-18', M = 'shabbat-alarm-media-5';
+const V = 'shabbat-alarm-app-19', M = 'shabbat-alarm-media-5';
 const ICONS = ['icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 const fresh = u => new Request(u, { cache: 'no-store' });
 self.addEventListener('install', e => e.waitUntil((async () => {
@@ -38,7 +38,8 @@ self.addEventListener('fetch', e => {
 // The Friday reminder. iPhone stops sending when a push shows nothing, so it always shows something.
 self.addEventListener('push', e => e.waitUntil((async () => {
   let d = {}; try { d = e.data.json(); } catch {}
-  await self.registration.showNotification(d.title || 'Shabbat Alarm', { body: d.body || 'Open the app. Volume up. Wait for Ready ✓', icon: 'icons/icon-192.png', tag: 'friday' });
+  await self.registration.showNotification(d.title || 'Shabbat Alarm', { body: d.body || 'Open the app. Volume up. Wait for Ready ✓', icon: 'icons/icon-192.png', tag: d.wake ? 'wake' : 'friday' });
+  if (d.wake) { for (const c of await self.clients.matchAll({ type: 'window', includeUncontrolled: true })) c.postMessage({ signal: true }); await new Promise(r => setTimeout(r, 8000)); return; }   // the alarm is near: a page that waits in the background takes the sound now
   try { await (await caches.open('alarm-notes')).put('pushed', new Response(String(Date.now()))); } catch {}
 })()));
 self.addEventListener('notificationclick', e => {

@@ -1,0 +1,34 @@
+# Saturday: wakes the phone 20 and 6 minutes before the alarm (the times are in wake.json). GitHub starts timed jobs late or drops some, so they start twice an hour;
+# the first one in the last 3 hours waits for the exact minute, the others see that it was done, or take over if it broke.
+name: wake
+on:
+  schedule:
+    - cron: '11,41 18-23 * * 5'
+    - cron: '11,41 0-20 * * 6'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: { group: wake }
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 200
+    env: { PHONE: '${{ secrets.PHONE }}' }
+    steps:
+      - uses: actions/checkout@v4
+      - id: when
+        run: echo "at=$(node tools/wake.js when)" >> "$GITHUB_OUTPUT"; echo "key=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      - if: github.event_name == 'workflow_dispatch' || steps.when.outputs.at != 'no'
+        run: npm install --no-save --ignore-scripts --prefix tools web-push@3.6.7
+      - if: github.event_name == 'workflow_dispatch'
+        run: node tools/wake.js test
+      - id: done
+        if: github.event_name == 'schedule' && steps.when.outputs.at != 'no'
+        uses: actions/cache/restore@v4
+        with: { path: woke, key: 'woke-${{ steps.when.outputs.key }}-${{ steps.when.outputs.at }}' }
+      - id: send
+        if: github.event_name == 'schedule' && steps.when.outputs.at != 'no' && steps.done.outputs.cache-hit != 'true'
+        run: node tools/wake.js run '${{ steps.when.outputs.at }}'; date > woke
+      - if: steps.send.outcome == 'success'
+        uses: actions/cache/save@v4
+        with: { path: woke, key: 'woke-${{ steps.when.outputs.key }}-${{ steps.when.outputs.at }}' }
