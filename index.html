@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Shabbat Alarm</title>
-<meta name="version" content="10">
+<meta name="version" content="11">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3b0c1d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -173,19 +173,25 @@ h3{font-size:17px}
          nothing plays falls asleep for minutes at a time, and this app sleeps with it.
    hold  sound session "playback", with the output really running, in silence. The phone stays awake to the second, but
          another app that is playing would be stopped.
-   So the app waits soft. It takes the sound (hold) when the phone has just been asleep, which means that nobody is
-   listening to anything, and the alarm is less than HOLD away; for a short test; and EARLY before the ring. As long as it is
-   not sure that iPhone lets it wait soft (see `sure`), it holds from REACH before the ring, taking the sound at a tap or when
-   the phone has been asleep. If another app or a call wants the sound, the app lets go at once and never fights for
-   it: version 7 did, and that stopped people's music. Only in the last seconds before the ring the alarm goes first.
+   Long before the ring the app waits soft. When it is opened less than REACH before the ring it takes the sound and holds
+   from then on: an open app is surely given the sound. In the background it takes it only when the phone has just been
+   asleep, which means that nobody is listening to anything, and the ring is less than HOLD away (or REACH, as long as it is
+   not sure that iPhone lets it wait soft, see `sure`), or EARLY before the ring. If another app or a call wants the sound,
+   the app lets go at once and never fights for it: version 7 did, and that stopped people's music. Only in the last seconds
+   before the ring the alarm goes first.
    After a start the engine must run for a moment, or the phone's output does not run and the phone falls asleep.
+   The end of a sound: as soon as nothing is connected any more, Safari stops feeding the joined element, and the phone then
+   plays the last 50 ms again and again, which is a buzz, until the element is stopped. So every sound ends with TAIL seconds
+   of real silence, silence keeps flowing as long as the engine runs in hold (`feed`), and for REST after a sound nothing is
+   switched at all.
    Never set navigator.mediaSession and never connect anything to ctx.destination while waiting: both bring a player. */
 const $ = id => document.getElementById(id);
 const VERSION = +document.querySelector('meta[name=version]').content;
-const NEWS = ['It rings by itself. No Clock app.', 'You can play music while it waits', 'It repeats every week'];
+const NEWS = ['No more strange sound when the alarm ends', 'Stronger for a whole night and day'];
 const KEY = 'shabbat-alarm', BOX = 'shabbat-alarm-media-5';
 const MIN = 6e4, HOUR = 36e5;
 const LAST = 6e3, EARLY = 30e3, TIGHT = 20 * MIN, HOLD = 4 * HOUR, REACH = 26 * HOUR;   // see above
+const TAIL = .5, REST = 2500;                         // seconds, ms: the quiet end of every sound
 const NEAR = 90e3, LATE = 10 * MIN;                   // prepare the ring; a phone that slept or a call may delay it by this much
 const PAD = .15, RATE = 44100;                        // every tone file has PAD seconds of its loop repeated at both ends
 const SOUNDS = [                                      // id, name, loop length in samples
@@ -207,7 +213,7 @@ const osm = /iP(?:hone|ad|od)[^)]* OS (\d+)_(\d+)/.exec(navigator.userAgent), OS
    alarms: [{ id, time:'08:00', days:[6], on, at, sound, len }]   no days = once, at = when
    armed:  { due, beat, trial, state }  what the app is waiting for, and when it was last awake
    log, result: the last ring, the last test;  route: see ROUTES
-   way: 0 soft, 1 hold from REACH on, 2 the same with clips;  sure: waiting soft in the background has worked on this phone
+   way: how often waiting went wrong: 0, 1, or 2 = use clips;  sure: waiting soft in the background has worked on this phone
    deaf: how often the user did not hear a test */
 const read = k => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
 const write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
@@ -330,7 +336,7 @@ function lighten() {                                  // keep only the small fil
 /* ---------- sound engine ---------- */
 const AC = window.AudioContext || window.webkitAudioContext;
 const live = new Audio(), bell = new Audio(), hush = [];   // the joined element; a plain player; silent clips
-let ctx = null, out = null, seenT = 0, seenAt = 0, primed = false;
+let ctx = null, out = null, pump = null, rest = 0, seenT = 0, seenAt = 0, primed = false;
 let mode = 'soft', got = 0, asked = 0, base = 0, steady = false, kicked = false;   // hold since; last play(); is the output running
 let taken = false, night = false, tight = false, redo = false, dry = 0;            // another app has the sound; the phone slept, so nobody listens; a close alarm; start again; since when the engine does not run
 let loud = false, calm = 0, lost = 0, trouble = '';                 // loud: the phone's output may be running;  calm: waiting soft in the background since, on the clock that stands still while the phone sleeps
@@ -338,7 +344,7 @@ const clips = () => OS >= 17.02 && OS < 18 || store.way > 1;
 const awake = () => clips() ? hush : [live];          // what keeps the app awake
 const play = el => { try { const p = el.play(); if (p) p.catch(e => { trouble = e.name; }); } catch (e) { trouble = e.name; } };
 const session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch {} };
-const firm = wait => wait <= REACH && (store.way > 0 || !store.sure);
+const firm = wait => wait <= HOLD || wait <= REACH && (store.way > 0 || !store.sure);
 const alive = () => !!ctx && ctx.state !== 'closed' && awake().some(q => !q.paused);
 const flows = now => ctx.state === 'running' && ctx.currentTime > 0 && now - seenAt < 2500;
 const stuck = now => armed && !steady && now - asked > 8e3;
@@ -347,12 +353,19 @@ function engine(on) {
   if (on) loud = true;
   try { const p = on ? ctx.resume() : ctx.suspend(); if (p) p.catch(e => { trouble = e.name; }); } catch (e) { trouble = e.name; }
 }
+function feed(on) {                                   // silence for the joined element, so that the phone's output runs and always has something to play
+  if (on === !!pump) return;
+  try {
+    if (on) { const r = ctx.sampleRate; pump = ctx.createBufferSource(); pump.buffer = ctx.createBuffer(1, Math.round(r), r); pump.loop = true; pump.connect(out); pump.start(); }
+    else { const p = pump; pump = null; p.stop(); p.disconnect(); }
+  } catch {}
+}
 function take(now) {                                  // hold
-  mode = 'hold'; got = asked = now; steady = false; kicked = !document.hidden; base = ctx.currentTime; session('playback');
+  mode = 'hold'; got = asked = now; steady = false; kicked = !document.hidden; base = ctx.currentTime; session('playback'); feed(true);
   awake().forEach(q => { q.pause(); play(q); }); engine(true);
 }
 function share(now) {                                 // soft
-  mode = 'soft'; asked = now; steady = true; night = false; calm = performance.now(); session('ambient'); engine(false); awake().forEach(q => { if (q.paused) play(q); });
+  mode = 'soft'; asked = now; steady = true; night = false; calm = performance.now(); engine(false); session('ambient'); feed(false); awake().forEach(q => { if (q.paused) play(q); });
 }
 const felt = () => { if (armed || ring || demo) setTimeout(tick, 60); };
 function run() {                                      // after a start: make sure that the output runs; then the engine may be switched off
@@ -371,7 +384,7 @@ const silence = s => wav(new Float32Array(Math.round(s * 22050)), 22050);
 function boot() {                                     // only inside a tap: after one tap iPhone lets the app make sound later by itself
   clearPlans(); try { if (ctx) { const p = ctx.close(); if (p) p.catch(() => {}); } } catch {}
   beep.t = null; for (const id of Object.keys(ready)) { delete ready[id]; delete busy[id]; }
-  ctx = new AC(); out = ctx.createMediaStreamDestination(); live.srcObject = out.stream; seenT = 0; seenAt = Date.now();
+  ctx = new AC(); out = ctx.createMediaStreamDestination(); live.srcObject = out.stream; pump = null; rest = 0; seenT = 0; seenAt = Date.now();
   ctx.onstatechange = () => { if (armed || ring || demo) setTimeout(tick, 60); };
 }
 function wake(now, hold) {                            // only inside a tap
@@ -381,20 +394,23 @@ function wake(now, hold) {                            // only inside a tap
     if (fresh) { play(live); live.pause(); }
   }
   if (!primed) { primed = true; bell.src = silence(.2); play(bell); }
-  if (hold) return take(now);
-  if (fresh || mode === 'hold') share(now);
+  const tail = !fresh && mode === 'hold' && steady && now < rest && flows(now);     // the end of another sound is still on its way out: do not cut it
+  if (hold) { if (!tail) take(now); return; }
+  if (fresh || mode === 'hold' && !tail) share(now);
   if (fresh) { steady = false; kicked = true; base = 0; engine(true); }        // runs once for a moment, then off
 }
-function cue(t, at, len) {                            // put a sound on the engine's clock: starts at `at`, is over at `at + len`
-  const c = ctx, s = c.createBufferSource(), g = c.createGain(), v = g.gain, r = t.buf.sampleRate, a = Math.round(t.from * r) / r, f = Math.min(.6, len / 3);
-  s.buffer = t.buf; s.loop = true; s.loopStart = a; s.loopEnd = a + Math.round(t.loop * r) / r;
+function cue(t, at, len) {                            // put a sound on the engine's clock: starts at `at`, is over at `at + len`, and goes on without a sound for TAIL
+  const c = ctx, s = c.createBufferSource(), g = c.createGain(), k = c.createGain(), v = g.gain, r = t.buf.sampleRate, a = Math.round(t.from * r) / r, f = Math.min(.6, len / 3);
+  s.buffer = t.buf; s.loop = true; s.loopStart = a; s.loopEnd = a + Math.round(t.loop * r) / r; k.gain.value = 1;
   v.value = 0; v.setValueAtTime(0, at); v.linearRampToValueAtTime(1, at + f / 3); v.setValueAtTime(1, at + len - f); v.linearRampToValueAtTime(0, at + len - .02);
-  s.connect(g); g.connect(store.route === 'direct' ? c.destination : out); s.start(at, a); s.stop(at + len);
+  s.connect(g); g.connect(k); k.connect(store.route === 'direct' ? c.destination : out); s.start(at, a); s.stop(at + len + TAIL);
   return { kind:'main', at, len, end:at + len, start() {}, until(e) {       // after an interruption: still over at the right moment
-    this.end = e; try { const n = c.currentTime; v.cancelScheduledValues(n); v.setValueAtTime(1, n); v.setValueAtTime(1, Math.max(n, e - f)); v.linearRampToValueAtTime(0, e - .02); s.stop(e); } catch {}
-  }, kill() {
-    try { const n = c.currentTime; v.cancelScheduledValues(0); v.setTargetAtTime(0, n, .012); s.stop(n + .08); } catch {}
-    setTimeout(() => { try { s.disconnect(); g.disconnect(); } catch {} }, 150);
+    const n = c.currentTime + .05; if (n < at + f || n > this.end - f) return;                       // only while it is at its full loudness, so nothing can jump
+    e = Math.max(e, n + .2); this.end = e;
+    try { v.cancelScheduledValues(n); v.setValueAtTime(1, Math.max(n, e - f)); v.linearRampToValueAtTime(0, e - .02); s.stop(e + TAIL); } catch {}
+  }, kill() {                                                               // a short fade on its own knob, then silence
+    try { const n = c.currentTime + .01; if (n < this.end) { k.gain.setValueAtTime(1, n); k.gain.linearRampToValueAtTime(0, n + .08); s.stop(n + .08 + TAIL); } } catch {}
+    setTimeout(() => { try { s.disconnect(); g.disconnect(); k.disconnect(); } catch {} }, 1500);
   } };
 }
 function spare(t, due, len) {                         // if the engine will not start: a file exactly as long as the ring, so it ends by itself
@@ -417,14 +433,16 @@ function clearPlans(keep) { for (const [k, p] of [...plans]) if (!keep || !keep.
 function arm() {                                      // only inside a tap
   const now = Date.now(), l = agenda(now); if (!l.length) return;
   const wait = l[0].due - now; tight = wait <= TIGHT; taken = night = redo = false; hint = ''; dead = 0;
-  try { wake(now, tight || firm(wait)); } catch { hint = 'It did not start. Tap again.'; return; }
+  try { wake(now, wait <= REACH); } catch { hint = 'It did not start. Tap again.'; return; }
   armed = true; last = now; lastRun = performance.now(); note(l[0], now);
   for (const e of l) bytes(e.sound).then(b => { raw[e.sound] = b; }).catch(() => {});
 }
 function off() {                                      // nothing to wait for: let the phone put the app to sleep
-  armed = tight = night = taken = redo = false; mode = 'soft'; steady = true; dead = 0; clearPlans(); engine(false); live.pause(); hush.forEach(q => q.pause()); session('auto');
-  if (store.armed) { store.armed = null; save(); }
+  armed = tight = night = taken = redo = false; dead = 0; clearPlans(); if (store.armed) { store.armed = null; save(); }
+  if (Date.now() < rest) return;                      // the last sound is still ending: tick() calls again
+  mode = 'soft'; steady = true; engine(false); feed(false); live.pause(); hush.forEach(q => q.pause()); session('auto');
 }
+const settling = () => { rest = alive() ? Date.now() + REST : 0; };
 /* For a screenshot, if something went wrong: version, iPhone software, way and + if sure, route, h(old) or s(oft), output running or not,
    times that another app took the sound, seconds the phone slept, seconds the app was frozen, engine state, last error. */
 const state = () => [VERSION, osm ? osm[1] + '.' + osm[2] : '-', 'w' + store.way + (store.sure ? '+' : ''), 'r' + ROUTES.indexOf(store.route), mode[0] + (steady ? 1 : 0), 'L' + lost, 'S' + Math.round(slept / 1000), 'F' + Math.round(froze / 1000), ctx ? ctx.state.slice(0, 3) : '-', trouble.slice(0, 10)].filter(Boolean).join(' ');
@@ -435,18 +453,18 @@ function change() {                                   // after a switch, an edit
   tick();
 }
 function sound(now, wait) {                           // who has the sound now, this app or the others?
-  const must = !!ring || !!demo || wait <= LAST, gone = awake().every(q => q.paused);
+  const must = !!ring || !!demo || wait <= LAST, still = now < rest, gone = awake().every(q => q.paused);
   if (mode === 'hold' && now - got > 500 && gone) {                             // another app or a call has taken it
-    lost++; if (demo) { stopDemo(); return settle(); } if (!must) taken = true;
+    lost++; if (demo) { stopDemo(); rest = 0; return settle(); } if (!must) { taken = true; rest = 0; }
   }
   if (mode === 'hold' && !must && !steady && now - got > 9e3) taken = true;     // the phone does not give it
-  const want = must || !taken && (wait <= EARLY || night && wait <= HOLD || tight && wait <= TIGHT || firm(wait) && (mode === 'hold' || night || !hid));
+  const want = must || !taken && (still && mode === 'hold' || wait <= EARLY || tight && wait <= TIGHT || night && firm(wait) || wait <= REACH && (mode === 'hold' || !hid));
   if (want && (mode !== 'hold' || redo || gone && now - got > 1e3 || must && !flows(now) && now - got > 3e3)) { redo = false; take(now); }
   else if (!want && mode === 'hold') share(now);
   else if (!want && gone && now - asked > 2500) { asked = now; awake().forEach(q => play(q)); }   // stay awake; this does not touch other apps
   run();
   if (clips()) { if (demo || ring && ring.plan.kind === 'main' || wait <= LAST) { if (live.paused) play(live); } else if (!live.paused) live.pause(); }
-  if (steady) engine(mode === 'hold' && (must || tight || wait <= NEAR));
+  if (steady) engine(mode === 'hold' && (must || still || tight || wait <= NEAR));
   if (loud && mode === 'soft' && steady && !hid && ctx.state === 'suspended') { loud = false; awake().forEach(q => { q.pause(); play(q); }); }   // the output runs on in silence: this stops it and saves battery. Never in the background, where the phone may refuse the start
 }
 function plan(ev, next, now) {
@@ -488,7 +506,7 @@ function watch(now) {                                 // while ringing
 }
 function finish(byHand, replaced) {                   // the sound has already ended by itself, unless stopped by hand
   const r = ring, now = Date.now(); if (!r) return; ring = null;
-  const ok = !!byHand || sounded(r) > Math.min(5, r.len / 3), to = Math.min(now, r.end); r.plan.kill();
+  const ok = !!byHand || sounded(r) > Math.min(5, r.len / 3), to = Math.min(now, r.end); r.plan.kill(); settling();
   const log = { due:r.ev.due, from:r.from, to, hidden:r.hidden, byHand:!!byHand, ok, gone:r.from, state:state() };
   if (r.ev.trial) { store.result = log; if (!anyOpen()) open('tests'); }   // the Test page asks "Did you hear it?", also when it was closed before the ring
   else { store.log = log; shut = false; if (!log.ok) missed = log; }
@@ -510,7 +528,7 @@ function preview(id) {                                // inside a tap
   stopDemo(); wake(Date.now(), true); const d = demo = { id, end:Date.now() + 2e4, plan:null };
   decode(id).then(t => { if (demo === d) { d.plan = cue(t, ctx.currentTime + .06, 10); d.end = Date.now() + 10100; } });
 }
-function stopDemo() { if (demo && demo.plan) demo.plan.kill(); demo = null; }
+function stopDemo() { if (demo && demo.plan) { demo.plan.kill(); settling(); } demo = null; }
 
 function tick() {
   const now = Date.now(), run0 = performance.now(), gap = now - last, idle = run0 - lastRun; last = now; lastRun = run0;
@@ -518,6 +536,7 @@ function tick() {
   if (armed && gap - idle > 2500) { slept += gap - idle; if (hid) { night = true; taken = false; if (mode === 'hold') redo = true; } }   // performance.now() stands still while the phone sleeps
   if (armed && hid && idle > 25e3) { froze += idle; store.sure = false; if (store.way < 2) store.way = mode === 'hold' && alive() ? 2 : 1; save(); }   // the phone was awake, but iPhone had stopped the app: this way does not work here
   else if (armed && hid && mode === 'soft' && run0 - calm > 5 * MIN && !store.way && !store.sure) { store.sure = true; save(); }   // iPhone would have stopped it long ago
+  if (rest && now >= rest) { rest = 0; if (!armed && !ring && !demo) off(); }
   if (armed || ring || demo) {
     if (demo && now > demo.end) { stopDemo(); settle(); }
     if (ring && now > ring.end + 250) finish(false);
@@ -558,7 +577,7 @@ function draw() {
   hide('start', !nx || up);
   const when = nx ? dayOf(nx.due) + ' ' + say(nx.due) : '', far = nx && nx.due - now > REACH, eve = nx ? 'On ' + dayOf(nx.due - 864e5) + ', open this app once.' : '';
   put('status', trial ? 'Test in ' + left(trial.due - now) : !nx || !up ? '' : far && store.way > 0 ? 'Next: ' + when : steady || mode === 'hold' ? 'Ready ✓' : 'Starting…');
-  put('note', trial ? 'Lock the phone now.' : nx && up ? far && store.way > 0 ? eve : 'Rings ' + when + (far && !store.sure ? '.\nDon’t swipe the app away.\n' + eve : '.\nVolume up. Lock the phone.\nDon’t swipe the app away.')
+  put('note', trial ? 'Lock the phone now.' : nx && up ? far && store.way > 0 ? eve : 'Rings ' + when + (far ? '.\nDon’t swipe the app away.\n' + eve : '.\nVolume up. Lock the phone.\nDon’t swipe the app away.')
     : osm && !installed && !framed ? 'First tap Share, then Add to Home Screen.' : nx ? (hint || (stuck(now) ? 'It did not start. Tap again.' : 'Tap it once.')) + '\nThen it rings ' + when + '.' : store.alarms.length ? 'All alarms are off.' : '');
   put('testState', trial ? left(trial.due - now) : '');
   const g = store.log, show = g && !shut && now - g.due < 36 * HOUR;
@@ -711,7 +730,7 @@ setInterval(() => { if (!document.hidden) check(); }, 12e5);
 document.addEventListener('visibilitychange', () => {
   tick(); hid = document.hidden ? Date.now() : 0; calm = performance.now();   // first look at the time that has passed
   if (document.hidden) { if (demo) { stopDemo(); settle(); } return; }   // never play on after leaving
-  night = false; check();
+  night = taken = false; check();                      // the app is open: now iPhone gives it the sound
 });
 
 /* ---------- start ---------- */

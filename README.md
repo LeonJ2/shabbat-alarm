@@ -8,23 +8,26 @@ Alarms with their own time, days, sound and ring length (10 seconds to 5 minutes
 
 iPhone cannot wake a web app. So the app is opened and tapped once, and then stays open in the background. The comment at the top of the script in `index.html` explains how; read it before changing anything about sound. In short:
 
-- While waiting, nothing plays and other apps keep their music. The app takes the sound only when nobody is listening (the phone was asleep and the alarm is less than 4 hours away), for a short test, or 30 seconds before the ring. If another app or a call wants the sound, the app lets go at once.
-- The first time, until the app has seen that iPhone lets it wait like that, it takes the sound from 26 hours before the ring. Music that plays at the moment of the tap stops once, and can be started again.
+- Long before the ring nothing plays and other apps keep their music. When the app is opened less than 26 hours before the ring, it takes the sound and keeps it until the ring, playing silence. This is the surest way: iPhone always gives the sound to an app that is open. Music that plays at that moment stops once, and can be started again.
+- In the background the app takes the sound only when nobody is listening (the phone was asleep and the alarm is less than 4 hours away; 26 hours until the app has seen that iPhone lets it wait without the sound), or 30 seconds before the ring.
+- If another app or a call wants the sound, the app lets go at once. It takes it again when it is opened, or as above.
+- Every sound ends in real silence. When Safari gets no more data for a stream, it repeats the last 0.05 seconds again and again, which is a buzz.
 - If a test or an alarm did not ring, the app changes the way it waits by itself, says so, and shows a short code. `state()` in the script explains the code.
 
 Known limits:
 
-- It cannot ring if the app is swiped away, if the phone is switched off or restarted, or if iPhone closes the app to free memory. The app says so when it is opened again. So: open it once on Friday and look for "Ready ✓".
+- It cannot ring if the app is swiped away, if the phone is switched off or restarted, or if iPhone closes the app to free memory. The app says so when it is opened again. So: open it once on Friday, after all music and videos, and look for "Ready ✓".
 - The volume must be up.
 - An alarm during a phone call rings after the call.
 - iPhone software older than 18 may show a small player.
-- It uses some battery while it waits: iPhone's own rule for sound from web apps (seen in the iOS 18.6 simulator) keeps the phone from sleeping, even though nothing plays and the sound output is off. How much has not been measured.
+- It uses battery while it waits, most of all from the opening on Friday until the ring, when it plays silence and the phone does not sleep. How much has not been measured: start with a charged phone.
 - It is tested in Chromium, in WebKitGTK, on a model of the iPhone's sound rules and in Apple's simulator. None of these can prove how a real, locked iPhone behaves for a whole night.
 
 ## What did not work before
 
 - Version 7 waited with the sound taken all the time and took it back from other apps. That stopped people's music, and afterwards the alarm did not ring.
 - Versions 8 and 9 let the iPhone's own Clock ring. The user does not want that: this app has to ring by itself.
+- Version 10 rang well, but buzzed after each ring until the app was opened.
 
 ## Files
 
