@@ -19,7 +19,7 @@ iPhone cannot wake a web app. So the app is opened and tapped once, and then sta
 Known limits:
 
 - It cannot ring if the app is swiped away, if the phone is switched off or restarted, or if iPhone closes the app to free memory. The app says so when it is opened again. So: open it once on Friday, after all music and videos, and look for "Ready ✓".
-- The volume must be up. A web app cannot read or change the phone's volume. `louder()` makes the sounds as loud as they can be without distortion, and "Check volume" plays the alarm sound, because the phone's buttons change the right volume only while it plays.
+- A web app cannot read or change the phone's volume. `louder()` makes the sounds strong. The Volume page lets the user try the sound type "play-and-record" (the microphone is never opened): Safari then uses the phone's call mode, which may have a volume of its own. It is used only after the user said that it works, and only when the sound is taken while the app is open. In Apple's simulator it rings with the phone locked; whether a real iPhone keeps the volumes apart has not been measured.
 - An alarm during a phone call rings after the call.
 - If iPhone refuses to give the sound back to an app in the background after music or a call, the app must be opened once more before the ring. Whether a real iPhone does this has not been measured.
 - iPhone software older than 18 may show a small player.

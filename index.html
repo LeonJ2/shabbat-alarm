@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Shabbat Alarm</title>
-<meta name="version" content="13">
+<meta name="version" content="14">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3b0c1d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -96,6 +96,10 @@ h3{font-size:17px}
 #testNow{min-height:172px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding-top:10px}
 #testBig{font-size:24px;font-weight:700;color:var(--hot);font-variant-numeric:tabular-nums}
 #testSmall{white-space:pre-line}
+#vol ol{margin:0 0 18px;padding-left:24px;font-size:18px;line-height:1.5}
+.ask{margin:22px 0 12px;text-align:center;font-size:20px;font-weight:700}
+.two{display:grid;grid-template-columns:1fr 1fr;grid-gap:10px}
+.two button{height:56px;border-radius:28px;background:var(--bg);font-weight:700}
 #heard{display:grid;grid-template-columns:1fr 1fr;grid-gap:10px;width:100%;margin-top:12px}
 #heard button{height:52px;border-radius:26px;background:var(--bg);font-weight:700}
 #heard #yes{background:var(--hot);color:var(--hotink)}
@@ -123,7 +127,7 @@ h3{font-size:17px}
   <p id="last" role="status" hidden></p>
   <ul id="alarms" aria-label="Alarms"></ul>
   <p id="empty" hidden>No alarms. Tap + to add one.</p>
-  <div class="rows"><button id="volume" type="button"><span>Check volume</span><b id="volumeState"></b></button><button id="openTest" type="button"><span>Test</span><b id="testState"></b></button></div>
+  <div class="rows"><button id="volume" type="button"><span>Volume</span><b id="volumeState"></b></button><button id="openTest" type="button"><span>Test</span><b id="testState"></b></button></div>
   <footer>
     <button id="start" class="big" type="button" hidden>Turn on</button>
     <p id="status"></p>
@@ -157,6 +161,14 @@ h3{font-size:17px}
   <div id="list" role="radiogroup" aria-labelledby="sh"></div>
 </div></div>
 
+<div id="vol" class="sheet" role="dialog" aria-modal="true" aria-labelledby="vh" hidden><div class="card" tabindex="-1">
+  <header><h2 id="vh">Volume</h2><button class="done" type="button">Done</button></header>
+  <ol><li>Tap Play 1. Turn the volume low.</li><li>Tap Play 2. Turn the volume all the way up.</li><li>Tap Play 1 again.</li></ol>
+  <div class="two"><button id="play1" type="button"></button><button id="play2" type="button"></button></div>
+  <p class="ask">Is 1 still low, and 2 loud?</p>
+  <div class="two"><button id="own" type="button">Yes</button><button id="notOwn" type="button">No</button></div>
+</div></div>
+
 <div id="pop" class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="popTitle" hidden><div class="card" tabindex="-1">
   <h2 id="popTitle"></h2><p id="popText"></p><ul id="popList"></ul><p id="popCode" hidden></p>
   <button id="popYes" class="big" type="button"></button><button id="popNo" type="button"></button>
@@ -188,13 +200,13 @@ h3{font-size:17px}
    Never set navigator.mediaSession and never connect anything to ctx.destination while waiting: both bring a player. */
 const $ = id => document.getElementById(id);
 const VERSION = +document.querySelector('meta[name=version]').content;
-const NEWS = ['The alarm is louder', 'New button: Check volume'];
+const NEWS = ['The alarm is louder again', 'New: Volume. Try it once, the alarm may get its own volume'];
 const KEY = 'shabbat-alarm', BOX = 'shabbat-alarm-media-5';
 const MIN = 6e4, HOUR = 36e5;
 const LAST = 6e3, EARLY = 30e3, TIGHT = 20 * MIN, HOLD = 4 * HOUR, REACH = 26 * HOUR;   // see above
 const TAIL = .5, REST = 2500;                         // seconds, ms: the quiet end of every sound
 const NEAR = 90e3, LATE = 10 * MIN;                   // prepare the ring; a phone that slept or a call may delay it by this much
-const GAIN = 1.8, PAD = .15, RATE = 44100;                        // every tone file has PAD seconds of its loop repeated at both ends
+const GAIN = 1.6, PAD = .15, RATE = 44100;                        // every tone file has PAD seconds of its loop repeated at both ends
 const SOUNDS = [                                      // id, name, loop length in samples
   ['Famous old songs', ['lamma', 'Lamma Bada', 1002273], ['helwa', 'El Helwa Di', 1076339], ['sham', 'Ya Mal El Sham', 814154], ['shalabiya', 'El Bint El Shalabiya', 738419], ['banat', 'Ya Banat Iskandaria', 962182], ['zein', 'Ah Ya Zein', 970200], ['shahnaz', 'Longa Shahnaz', 962182], ['hava', 'Hava Nagila', 962182]],
   ['Piano', ['sunrise', 'Sunrise', 920348], ['scales', 'Piano scales', 846720], ['waltz', 'Piano waltz', 793800], ['grand', 'Deep piano', 962182]],
@@ -224,7 +236,7 @@ const tidy = d => Array.isArray(d) ? [0, 1, 2, 3, 4, 5, 6].filter(x => d.include
 const before = read(KEY), had = before && typeof before === 'object' && !Array.isArray(before) ? before : {};
 const mine = 'way' in had, thing = o => mine && o && typeof o === 'object' && +o.due > 0 ? o : null;     // saved by this version or a later one?
 const inClock = !mine && (Array.isArray(had.mine) && had.mine.length > 0 || +had.step > 1);              // versions 8 and 9: alarms made in the Clock app
-const store = { alarms:bring(had), armed:thing(had.armed), log:thing(had.log), result:thing(had.result), way:[1, 2].includes(had.way) ? had.way : 0, sure:had.sure === true, route:ROUTES.includes(had.route) ? had.route : ROUTES[0], deaf:+had.deaf || 0 };
+const store = { alarms:bring(had), armed:thing(had.armed), log:thing(had.log), result:thing(had.result), way:[1, 2].includes(had.way) ? had.way : 0, sure:had.sure === true, route:ROUTES.includes(had.route) ? had.route : ROUTES[0], deaf:+had.deaf || 0, call:typeof had.call === 'boolean' ? had.call : undefined };
 const save = () => write(KEY, store);
 function bring(o) {                                   // the alarms of any version before
   const list = (Array.isArray(o.alarms) ? o.alarms : [{ time:valid(o.time) ? o.time : '08:00', days:[6], on:!!o.on, sound:o.sound }])
@@ -308,9 +320,14 @@ async function stored(id, anew) {                     // a sound file: the phone
   } catch (e) { if (r) return r; throw e; }
 }
 const bytes = async (id, anew) => raw[id] && !anew ? raw[id] : (await stored(id, anew)).arrayBuffer();
-function louder(b, from, loop) {                      // a page cannot turn up the phone's volume, so the sound itself is made as loud as it can be without distortion
+function louder(b, from, loop) {                      // a page cannot turn up the phone's volume, so the sound itself is made strong: no deep bass (a phone hardly plays it), more of what the ear hears best, then an even level
   const r = b.sampleRate, a = Math.round(from * r), p = Math.round(loop * r), m = Math.round(loop * 100), k = p / m, top = new Float32Array(m), low = new Float32Array(m), knob = new Float32Array(m), l = []; let j, q, x;
-  for (let c = 0; c < b.numberOfChannels; c++) { const d = b.getChannelData(c); l.push(d); for (let i = 0; i < p; i++) { x = Math.abs(d[a + i]); j = Math.min(m - 1, i / k | 0); if (x > top[j]) top[j] = x; } }
+  const w0 = 2 * Math.PI * 160 / r, a0 = Math.sin(w0) / 1.4, c0 = Math.cos(w0), n0 = 1 + a0, w1 = 2 * Math.PI * 2600 / r, a1 = Math.sin(w1) / 1.2, c1 = -2 * Math.cos(w1), up = 10 ** (5 / 40), n1 = 1 + a1 / up;
+  const B = [(1 + c0) / 2 / n0, -(1 + c0) / n0, -2 * c0 / n0, (1 - a0) / n0, (1 + a1 * up) / n1, c1 / n1, (1 - a1 * up) / n1, (1 - a1 / up) / n1];
+  for (let c = 0; c < b.numberOfChannels; c++) {
+    const d = b.getChannelData(c); l.push(d); let x1 = 0, x2 = 0, y1 = 0, y2 = 0, z1 = 0, z2 = 0;
+    for (let i = 0; i < d.length; i++) { const v = d[i], y = B[0] * (v + x2) + B[1] * x1 - B[2] * y1 - B[3] * y2, z = B[4] * y + B[5] * (y1 - z1) + B[6] * y2 - B[7] * z2; x2 = x1; x1 = v; y2 = y1; y1 = y; z2 = z1; z1 = z; d[i] = Math.tanh(1.6 * z) * 1.25; }
+    for (let i = 0; i < p; i++) { x = Math.abs(d[a + i]); j = Math.min(m - 1, i / k | 0); if (x > top[j]) top[j] = x; } }
   for (j = 0; j < m; j++) { x = 0; for (q = -3; q < 4; q++) x = Math.max(x, top[(j + q + m) % m]); low[j] = Math.min(GAIN, .95 / Math.max(x, 1e-6)); }      // 10 ms steps, in a circle: the sound is a loop
   for (j = 0; j < m; j++) { x = 0; for (q = -2; q < 3; q++) x += low[(j + q + m) % m]; knob[j] = x / 5; }
   for (const d of l) for (let i = 0; i < d.length; i++) { x = ((i - a) % p + p) % p / k; j = Math.min(m - 1, x | 0); x -= j; d[i] *= knob[j] * (1 - x) + knob[(j + 1) % m] * x; }
@@ -372,8 +389,12 @@ function feed(on) {                                   // silence for the joined 
   } catch {}
 }
 const valve = on => { try { for (const t of out.stream.getAudioTracks()) if (t.enabled !== on) t.enabled = on; } catch {} };   // shut: the phone's output stops, and the element goes on as if it played, so the app stays awake
+/* iPhone may keep a volume of its own for calls. In call mode ("play-and-record"; the microphone is never opened) the alarm uses that one, so quiet
+   videos do not make it quiet. Only after the user has heard on the Volume page that it works, and only when the sound is taken while the app is open. */
+let line = null;                                      // the Volume page tries: 'playback' or CALL
+const CALL = 'play-and-record', kind = () => line || (store.call && !document.hidden ? CALL : 'playback');
 function take(now, fresh) {                           // hold
-  tries = steady ? 1 : tries + 1; mode = 'hold'; got = asked = now; steady = false; kicked = !document.hidden; base = ctx.currentTime; session('playback'); feed(true); valve(true);
+  tries = steady ? 1 : tries + 1; mode = 'hold'; got = asked = now; steady = false; kicked = !document.hidden; base = ctx.currentTime; session(kind()); feed(true); valve(true);
   if (!fresh && !flows(now)) engine(false); awake().forEach(q => { q.pause(); play(q); }); engine(true);
 }
 function share(now) {                                 // soft
@@ -400,7 +421,7 @@ function boot() {                                     // only inside a tap: afte
   spin = true; ctx.onstatechange = () => { if (armed || ring || demo) setTimeout(tick, 60); };
 }
 function wake(now, hold) {                            // only inside a tap
-  const fresh = !alive() || stuck(now); session(hold ? 'playback' : 'ambient'); if (fresh) boot();
+  const fresh = !alive() || stuck(now); session(hold ? kind() : 'ambient'); if (fresh) boot();
   if (clips()) {
     if (!hush.length) for (const s of [.9, .7]) { const q = new Audio(silence(s)); q.loop = true; q.addEventListener('pause', felt); hush.push(q); }
     if (fresh) { play(live); live.pause(); }
@@ -593,7 +614,8 @@ function draw() {
   put('status', trial ? 'Test in ' + left(trial.due - now) : !nx || !up ? '' : far && store.way > 0 ? 'Next: ' + when : steady || mode === 'hold' ? 'Ready ✓' : 'Starting…');
   put('note', trial ? 'Lock the phone now.' : nx && up ? far && store.way > 0 ? eve : 'Rings ' + when + (far ? '.\nDon’t swipe the app away.\n' + eve : '.\nVolume up. Lock the phone.\nDon’t swipe the app away.')
     : osm && !installed && !framed ? 'First tap Share, then Add to Home Screen.' : nx ? (hint || (stuck(now) ? 'It did not start. Tap again.' : 'Tap it once.')) + '\nThen it rings ' + when + '.' : store.alarms.length ? 'All alarms are off.' : '');
-  put('volumeState', demo && !anyOpen() ? 'Press volume up' : 'Listen');
+  put('volumeState', store.call ? 'Own volume ✓' : store.call === false ? '' : 'Try it');
+  if (!$('vol').hidden) for (const b of ['play1', 'play2']) put(b, demo && demo.line === LINES[b] ? 'Stop' : b === 'play1' ? 'Play 1' : 'Play 2');
   put('testState', trial ? left(trial.due - now) : '');
   const g = store.log, show = g && !shut && now - g.due < 36 * HOUR;
   hide('last', !show);
@@ -616,17 +638,17 @@ function list() {
 }
 
 /* ---------- sheets ---------- */
-const SHEETS = ['edit', 'tests', 'sounds', 'pop'];
+const SHEETS = ['edit', 'tests', 'sounds', 'vol', 'pop'];
 const anyOpen = () => SHEETS.some(s => !$(s).hidden);
 let back = null, yes = null;
 function open(id) { if (!anyOpen()) back = document.activeElement; $(id).hidden = false; const c = $(id).firstElementChild; c.scrollTop = 0; c.focus({ preventScroll:true }); $('home').inert = true; }
 function close(id) {
-  $(id).hidden = true; if (id === 'sounds' && demo) { stopDemo(); settle(); }
+  $(id).hidden = true; if ((id === 'sounds' || id === 'vol') && demo) { stopDemo(); settle(); } if (id === 'vol') rejoin();
   if (!anyOpen()) { $('home').inert = false; if (back && back.focus) back.focus({ preventScroll:true }); }
   draw();
 }
 for (const s of SHEETS) $(s).addEventListener('click', e => { if (s !== 'pop' && e.target === $(s) || e.target.className === 'done') close(s); });
-document.addEventListener('keydown', e => { if (e.key === 'Escape') { const s = SHEETS.slice(0, 3).reverse().find(x => !$(x).hidden); if (s && $('pop').hidden) close(s); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { const s = SHEETS.slice(0, 4).reverse().find(x => !$(x).hidden); if (s && $('pop').hidden) close(s); } });
 function pop(title, text, items, ok, no, then, code) {
   put('popTitle', title); put('popText', text); hide('popText', !text); $('popList').innerHTML = items.map(t => '<li>' + t + '</li>').join(''); hide('popList', !items.length);
   put('popCode', code || ''); hide('popCode', !code);   // for a screenshot
@@ -682,7 +704,19 @@ $('openSounds').addEventListener('click', () => { open('sounds'); draw(); const 
 
 /* ---------- test: rings like the next alarm ---------- */
 $('whens').innerHTML = WHENS.map(([s, t]) => `<button type="button" data-w="${s}">${t}</button>`).join('');
-$('volume').addEventListener('click', () => { const n = agenda(Date.now()).find(e => !e.trial); preview(demo ? demo.id : n ? n.sound : 'sunrise'); draw(); });     // while it plays, the buttons of the phone change the right volume
+const LINES = { play1:'playback', play2:CALL };
+$('volume').addEventListener('click', () => { open('vol'); draw(); });
+for (const b of ['play1', 'play2']) $(b).addEventListener('click', () => {
+  const same = demo && demo.line === LINES[b], n = agenda(Date.now()).find(e => !e.trial), was = !!demo; stopDemo(); if (same) return settle();
+  const go = () => { if ($('vol').hidden) return; rest = 0; preview(n ? n.sound : 'sunrise'); demo.line = line; draw(); };
+  line = LINES[b]; if (was && alive()) setTimeout(go, 200); else go();       // the sound before fades out first
+});
+$('own').addEventListener('click', () => { store.call = true; save(); close('vol'); pop('The alarm has its own volume ✓', 'Now test it: tap Test, 1 min, and lock the phone.', [], 'OK'); });
+$('notOwn').addEventListener('click', () => { store.call = false; save(); close('vol'); pop('Not on this phone', 'Then turn the volume up on Friday, while a sound plays.', [], 'OK'); });
+function rejoin() {                                   // the Volume page is closed: wait again in the way that was chosen, when the last sound has died away
+  if (!line) return; line = null;
+  setTimeout(() => { if (armed && mode === 'hold' && !ring && !demo && !line && !document.hidden) take(Date.now(), false); }, REST + 300);
+}
 $('openTest').addEventListener('click', () => { open('tests'); draw(); });
 function test(s) {                                    // inside a tap
   const a = agenda(Date.now()).find(e => !e.trial) || store.alarms[0] || { sound:'sunrise', len:30 };
