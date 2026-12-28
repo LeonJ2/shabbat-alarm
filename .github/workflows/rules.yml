@@ -1,0 +1,13 @@
+name: rules
+on:
+  push:
+    branches: [iphone-test]
+    paths: [rules.sh, .github/workflows/rules.yml]
+permissions: { contents: read }
+jobs:
+  read:
+    runs-on: macos-15
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash rules.sh
