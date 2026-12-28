@@ -1,4 +1,5 @@
-"""Renders the alarm sounds: original pieces played on public-domain (CC0) recordings.
+"""Renders the alarm sounds: original pieces, and own arrangements of old songs whose melodies are free to use (traditional, or
+the composer died more than 95 years ago), played on public-domain (CC0) recordings.
 
   python3 -I tools/make_sounds.py <samples> <out> [name ...]
 
@@ -81,18 +82,18 @@ def harp(M, t, m, dur=3, v=.7): M.add(t, tone('harp', m, dur, rel=.5), v * .8, (
 def vibes(M, t, m, dur=3, v=.7, pan=0): M.add(t, tone('vibes', m, dur, rel=.6), v * .8, pan)
 def marimba(M, t, m, v=.7, pan=0): M.add(t, tone('marimba', m, 1.4, rel=.3), v, pan)
 def bass(M, t, m, dur, v=.8): M.add(t, tone('bass', m, dur, want='_f' if v > .75 else '_m', rel=.12, decay=1.8), v, 0)
-def oud(M, t, m, dur, v=.8, slide=None):
+def oud(M, t, m, dur, v=.8, slide=None, least=.5):
     """Nylon strings in pairs, played with a pick on a fretless neck."""
-    r = M.rng; d = min(max(dur * 1.5, .5), 2.6); g = r.uniform(10, 26) if slide is None else slide; vb = 9 if dur > .45 else 0
+    r = M.rng; d = min(max(dur * 1.5, least), 2.6); g = r.uniform(10, 26) if slide is None else slide; vb = 9 if dur > .45 else 0
     a = tone('guitar', m, d, decay=.95, glide=g, vib=vb, cents=-3.5, rel=.1); b = tone('guitar', m, d, decay=.8, glide=g, vib=vb, cents=4, rel=.1)
     M.add(t, a, v * .62, -.12); M.add(t + r.uniform(.005, .010), b, v * .5, .14)
     M.add(t + .001, tone('tranh', m, min(d, .8), want='_f|_mf', decay=.20, glide=g, cents=1, rel=.1), v * .30, 0)
     k = int(.03 * SR); q = np.arange(k) / SR
     pk = np.diff(r.standard_normal(k + 1)) * np.exp(-q / .0035); th = np.sin(2 * np.pi * 135 * q) * np.exp(-q / .02) * np.minimum(1, q / .002)
     M.add(t, np.stack([pk, pk]), v * .035); M.add(t, np.stack([th, th]), v * .16)
-def kanun(M, t, m, dur=.6, v=.8, pan=None):
+def kanun(M, t, m, dur=.6, v=.8, pan=None, least=.9):
     """Three strings per note, picked: a bright zither and a nylon harp together."""
-    r = M.rng; d = min(max(dur * 2.2, .9), 2.8); p = (m - 74) / 40 if pan is None else pan; o = 0
+    r = M.rng; d = min(max(dur * 2.2, least), 2.8); p = (m - 74) / 40 if pan is None else pan; o = 0
     for c in (-2.2, .4, 2.6):
         M.add(t + o, tone('tranh', m, d, want='_f|_mf', decay=.75, cents=c + r.uniform(-.6, .6), rel=.15), v * .30, p + c * .05); o += r.uniform(.0025, .0045)
     M.add(t, tone('harp', m, d, decay=.6, rel=.15), v * .42, p)
@@ -302,8 +303,128 @@ def classic():
     for s in range(8):
         for k in range(4): M.add(s + k * .13, np.stack([y, y]))
     return M.room(.3, .06), dict(bass=0, level=0)
+# ---------- famous old songs: oud below, kanun above, the same melody, each in its own way ----------
+def beat(M, text, step, bars, v=.6, every=None):      # one sign per step: D deep, T sharp, t and k light, . nothing;  every: other bars, by number
+    for b in range(bars):
+        x = ((every or {}).get(b) or text).replace(' ', '')
+        for i, c in enumerate(x):
+            if c != '.': w, g, p = dict(D=('1_2', 1, .1), T=('3_2', .62, .1), t=('4_2', .40, .2), k=('4_1', .28, -.2))[c]; hit(M, 'darb', (b * len(x) + i) * step, w, v * g, pan=p)
+def drum(M, text, step, bars, v=.3):                  # frame drum: D deep, d softer, m muted
+    x = text.replace(' ', '')
+    for b in range(bars):
+        for i, c in enumerate(x):
+            if c != '.': w, g = dict(D=('HDrumL_Hit_3', 1), d=('HDrumL_Hit_2', .8), m=('HDrumS_HitMuted_3', .6))[c]; hit(M, 'frame', (b * len(x) + i) * step, w, v * g)
+def jingle(M, text, step, bars, v=.05):
+    x = text.replace(' ', '')
+    for b in range(bars):
+        for i, c in enumerate(x):
+            if c != '.': hit(M, 'tamb', (b * len(x) + i) * step, 'Hit_v1', v * (1 if c == 'x' else .5), pan=.3, dur=.5)
+def low(L, text, beat_, v=.8): tune(bass, L, text, beat_, v=v, hum=0)
+def takht(O, K, L, wet=1.1, bass_=.65):               # the two instruments, each with its own colour, over the drums and the bass
+    O.warm(1.1).eq(*OUDEQ).room(wet, .14, 4500); K.eq(*KEQ).room(wet + .3, .18, 7000)
+    o = kweight(O.b); K.gain(10 ** ((o - 2 - kweight(K.b)) / 20)); O += K        # the kanun 2 dB below the oud, drums and bass 8 dB below both
+    L.gain(10 ** ((kweight(O.b) - 8 - kweight(L.b)) / 20)); O += L; return O, dict(bass=bass_)
+def voice(play, M, text, B, size, level, octave='-', up=0, under=0, **k):
+    """A melody bar by bar (`size` beats each): level 1 to 9 per bar, octave "^" = one higher; `under`: how loud the octave below goes along."""
+    for i, bar in enumerate(text.split('|')):
+        v, u, t = int(level[i % len(level)]) / 9, up + 12 * (octave[i % len(octave)] == '^'), i * size * B
+        tune(play, M, bar, B, t0=t, v=v, up=u, **k)
+        if under: tune(play, M, bar.replace('~', ''), B, t0=t + .012, v=v * under, up=u - 12, **k)
+
+def lamma():                                          # Lamma Bada Yatathanna: Andalusian, 10/8 (samai thaqil), nahawand on G
+    B = 60 / 66; O, K, L = Mix(25 * B), Mix(25 * B, 2), Mix(25 * B, 3)
+    a, b = 'A4:.25 Bb4:.25 C5:.25 Bb4:.25 Bb4:.25 A4:.25 A4:.25 G4:.25 G4:.25 F#4:.25', 'Bb4:.75 A4:.25 A4:.25 G4:.25 G4:.25 F#4:.25'
+    voice(kanun, K, f'~G4:1 {a} ~G4:1 D4:.5 | G4:.5 F#4:.25 G4:.25 {a} ~G4:1 A4:.25 Bb4:.25 | ~C5:1 D5:.25 C5:.25 {b} ~G4:1 A4:.5 |'
+            f'~F#4:1 G4:.5 Eb4:.75 D4:.25 Eb4:.25 D4:.25 Eb4:.25 F#4:.25 ~D4:1 Eb5:.25 D5:.25 | C5:.5 Bb4:.25 C5:.25 D5:.5 {b} ~G4:1 D4:.5', B, 5, '78768', '-^-^^', under=.42)
+    a, b = 'A3:.25 Bb3:.25 C4:.25 Bb3:.25 Bb3:.25 A3:.25 A3:.25 G3:.25 G3:.25 F#3:.25', 'Bb3:.5 Bb3:.25 A3:.25 A3:.25 G3:.25 G3:.25 F#3:.25'
+    voice(oud, O, f'G3:.5 D3:.25 G3:.25 {a} G3:.5 G2:.25 G3:.25 D3:.5 | G3:.5 G3:.25 G3:.25 {a} G3:.5 D3:.25 G3:.25 A3:.25 Bb3:.25 | C4:.5 C4:.25 C4:.25 D4:.5 {b} G3:.5 D3:.25 G3:.25 A3:.5 |'
+                 f'F#3:.5 F#3:.25 F#3:.25 G3:.5 Eb3:.5 Eb3:.25 D3:.25 Eb3:.25 D3:.25 Eb3:.25 F#3:.25 D3:.5 A2:.25 D3:.25 Eb4:.25 D4:.25 | C4:.5 C4:.25 C4:.25 D4:.5 {b} G3:.5 G2:.25 G3:.25 D3:.5', B, 5, '96979')
+    g = 'G1:1 D2:.5 G1:1 D2:.5 D2:.5 G1:1 D2:.5'
+    low(L, f'{g} | {g} | C2:1 G1:.5 C2:1 D2:.5 D2:.5 G1:1 D2:.5 | D2:1 A1:.5 D2:1 A1:.5 A1:.5 D2:1 D2:.5 | C2:1 G1:.5 C2:1 D2:.5 D2:.5 G1:1 D2:.5', B, .82)
+    beat(L, 'D..k ..T. k.D. D.T. k.k.', B / 4, 5, .62, {4: 'D..k ..T. k.D. D.T. tktk'}); drum(L, 'D... .... ..D. d... ....', B / 4, 5, .26); jingle(L, 'x.o.o.x.o.o.x.o.x.o.', B / 4, 5, .05)
+    return takht(O, K, L, 1.2)
+def helwa():                                          # El Helwa Di: Sayed Darwish (1892-1923), hijaz on A, maqsum
+    B = 60 / 118; O, K, L = Mix(48 * B), Mix(48 * B, 2), Mix(48 * B, 3); T = {10: .12, 1: -.12}
+    m = ['A4:.5 D5:.5 C#5:.5 D5:.5 E5:1 F5:.5 E5:.5', 'D5:1 E5:.5 D5:.5 C#5:1 D5:.5 C#5:.5', 'Bb4:.5 A4:.5 C#5:.5 Bb4:.5 A4:2', 'A4:.5 D5:.5 C#5:.5 D5:.5 E5:1 E5:1', 'E5:.5 E5:.5 A5:1 E5:1 E5:1', 'F5:.5 E5:.5 D5:.5 E5:.5 F5:2',
+         'F5:.5 F5:1 E5:.5 F5:1 F5:.5 E5:.5', 'F5:1 G5:.5 F5:.5 E5:1 E5:.5 D5:.5', 'E5:1 F5:.5 E5:.5 D5:1 D5:.5 C#5:.5', 'D5:1 E5:.5 D5:.5 C#5:1 Bb4:1', 'C#5:.5 C#5:.5 D5:1 Bb4:1.5 Bb4:.5', 'Bb4:.5 A4:.5 C#5:.5 Bb4:.5 A4:2']
+    k = list(m); k[2] = 'Bb4:.5 A4:.5 C#5:.5 Bb4:.5 A4:.25 Bb4:.25 C#5:.25 D5:.25 E5:.25 D5:.25 C#5:.25 Bb4:.25'; k[4] = 'E5:.5 E5:.5 ~A5:1 ~E5:1 ~E5:1'; k[5] = 'F5:.5 E5:.5 D5:.5 E5:.5 F5:.25 E5:.25 D5:.25 C#5:.25 D5:.25 E5:.25 F5:.25 G5:.25'
+    k[11] = 'Bb4:.5 A4:.5 C#5:.5 Bb4:.5 A5:.5 G5:.25 F5:.25 E5:.25 D5:.25 C#5:.25 Bb4:.25'
+    voice(kanun, K, ' | '.join(k), B, 4, '667888777888', '-', under=.42, tr=T); m[2] = m[2].replace('A4:2', '~A4:2'); m[5] = m[5].replace('F5:2', '~F5:2'); m[11] = m[11].replace('A4:2', '~A4:2')
+    voice(oud, O, ' | '.join(m), B, 4, '999667999888', up=-12, tr=T)
+    r = 'A1 E2|D2 A1|G1 A1|A1 A1|A1 E2|D2 A1|D2 D2|D2 A1|A1 D2|D2 G1|G1 G1|G1 A1'.split('|')
+    low(L, ' '.join('{0}:1.5 {0}:.5 {1}:2'.format(*x.split()) for x in r), B, .88)
+    beat(L, 'DTkTD.Tk', B / 2, 12, .6, {5: 'DTkTDtTt', 11: 'DTkTTtTt'}); drum(L, 'D...d...', B / 2, 12, .24); jingle(L, 'xoxoxoxo', B / 2, 12, .05)
+    return takht(O, K, L, .9, .7)
+def shalabiya():                                      # El Bint el Shalabiya: traditional, nahawand on C
+    B = 60 / 86; O, K, L = Mix(24 * B), Mix(24 * B, 2), Mix(24 * B, 3)
+    m = ['-:.5 G4:.5 G4:.5 G4:.5', 'Ab4:.25 G4:.25 F4:.25 Ab4:.25 G4:1', '-:.5 G4:.5 Ab4:.5 C5:.5', 'B4:.25 Ab4:.25 Ab4:.25 G4:.25 F4:1', '-:.5 Ab4:.25 G4:.25 Ab4:.5 G4:.25 F4:.25', 'G4:.5 F4:.25 Eb4:.25 G4:.25 F4:.25 Eb4:.25 D4:.25', 'C4:.5 D4:.25 Eb4:.25 F4:.25 Eb4:.25 Eb4:.25 D4:.25', 'D4:.25 C4:.25 C4:.25 B3:.25 C4:.25 D4:.25 Eb4:.25 F4:.25',
+         'G4:.5 Ab4:.25 G4:.25 Ab4:.5 G4:.25 F4:.25', 'G4:.5 F4:.25 Eb4:.25 G4:.25 F4:.25 Eb4:.25 D4:.25', 'C4:.5 D4:.25 Eb4:.25 F4:.25 Eb4:.25 Eb4:.25 D4:.25', 'D4:.25 C4:.25 C4:.25 B3:.25 C4:1']
+    o = list(m); o[0] = 'C4:.25 G3:.25 G4:.5 G4:.5 G4:.5'; o[1] = 'Ab4:.25 G4:.25 F4:.25 Ab4:.25 ~G4:1'; o[2] = 'C4:.25 G3:.25 G4:.5 Ab4:.5 C5:.5'; o[3] = 'B4:.25 Ab4:.25 Ab4:.25 G4:.25 ~F4:1'; o[4] = 'F4:.25 C4:.25 Ab4:.25 G4:.25 Ab4:.5 G4:.25 F4:.25'; o[11] = 'D4:.25 C4:.25 C4:.25 B3:.25 C4:.5 G3:.25 C4:.25'
+    k = list(m); k[1] = 'Ab4:.25 G4:.25 F4:.25 Ab4:.25 G4:.25 C5:.25 B4:.25 C5:.25'; k[3] = 'B4:.25 Ab4:.25 Ab4:.25 G4:.25 F4:.25 G4:.25 Ab4:.25 Bb4:.25'; k[0] = 'C5:.5 G4:.5 G4:.5 G4:.5'; k[2] = 'D5:.25 C5:.25 G4:.5 Ab4:.5 C5:.5'; k[4] = 'C5:.5 Ab4:.25 G4:.25 Ab4:.5 G4:.25 F4:.25'; k[11] = 'D4:.25 C4:.25 C4:.25 B3:.25 C4:.25 D4:.25 Eb4:.25 F4:.25'
+    voice(kanun, K, ' | '.join(k), B, 2, '676766778888', up=12, under=.42); voice(oud, O, ' | '.join(o), B, 2, '999999998888')
+    low(L, 'C2:.75 C2:.25 G1:1 | C2:.75 C2:.25 G1:1 | C2:.75 C2:.25 G1:1 | F1:.75 F1:.25 C2:1 | F1:.75 F1:.25 F1:1 | G1:.75 G1:.25 G1:1 | C2:.75 C2:.25 F1:1 | G1:1 C2:1 | F1:.75 F1:.25 F1:1 | G1:.75 G1:.25 G1:1 | C2:.75 C2:.25 F1:1 | G1:1 C2:1', B, .88)
+    beat(L, 'D.Tk ..T. D..k T.k.', B / 4, 6, .6, {5: 'D.Tk ..T. D.tk TtTt'}); drum(L, 'D... .... d... ....', B / 4, 6, .26); jingle(L, 'xoxoxoxo', B / 2, 6, .05)
+    return takht(O, K, L, 1.0, .7)
+def banat():                                          # Ya Banat Iskandaria, in Istanbul "Uskudar'a Gider Iken": traditional, nahawand on D
+    B = 60 / 88; O, K, L = Mix(32 * B), Mix(32 * B, 2), Mix(32 * B, 3)
+    a = 'D4:.75 A4:.25 A4:.5 A4:.5 | Bb4:.25 A4:.25 Bb4:.25 D5:.25 A4:.75 A4:.25 | G4:.75 G4:.25 F4:.5 G4:.5 | A4:.25 Bb4:.25 A4:.25 G4:.25 F4:.25 E4:.25 D4:.5'
+    b = 'D4:.75 E4:.25 F4:.5 G4:.5 | A4:.25 Bb4:.25 A4:.25 G4:.25 F4:.25 E4:.25 D4:.5 | E4:.25 F4:.25 F4:.25 E4:.25 G4:.25 F4:.25 E4:.25 '
+    c, e = b + 'D4:.25 | E4:.25 F4:.25 E4:.25 D4:.25 C#4:.25 B3:.25 A3:.5', b + 'C#4:.25 | '
+    voice(kanun, K, f'{a} | {a} | {c} | {e} D4:.25 A4:.25 D5:.25 C#5:.25 D5:.25 A4:.25 F4:.25 E4:.25'.replace('A4:.75 A4:.25', '~A4:.75 A4:.25'), B, 2, '6666888877778888', '----^^^^----^^^^', under=.42)
+    voice(oud, O, f'{a} | {a} | {c} | {e} D4:.5 A3:.25 D4:.25 ~D4:1'.replace('D4:.75', 'D4:.25 D3:.25 D4:.25'), B, 2, '9999666699998888', up=-12)
+    d, g, x = 'D2:.75 D2:.25 A1:1', 'G1:.75 G1:.25 G1:1', 'A1:.75 A1:.25 D2:1'
+    low(L, ' '.join([d, d, g, x] * 2 + [d, x, g, 'A1:.75 A1:.25 A1:1', d, x, 'G1:.75 G1:.25 A1:1', d]), B, .85)
+    beat(L, 'D..T..Tk', B / 4, 16, .6, {7: 'D..T.tTt', 15: 'D.tTtkTt'}); drum(L, 'D...d...', B / 4, 16, .24); jingle(L, 'xoxo', B / 2, 16, .05)
+    return takht(O, K, L, 1.0, .7)
+def zein():                                           # Ah Ya Zein: traditional, hijaz on C
+    B = 60 / 120; O, K, L = Mix(44 * B), Mix(44 * B, 2), Mix(44 * B, 3); T = {1: .12, 4: -.12}
+    m = ['G4:3 E4:.5 F4:.5', 'G4:3 E4:.5 F4:.5', 'G4:.5 Ab4:.5 G4:.5 F4:.5 G4:.5 Ab4:.5 G4:.5 F4:.5', 'E4:3 Ab4:.5 G4:.5', 'F4:3 E4:.5 F4:.5', 'G4:.5 Ab4:.5 G4:.5 F4:.5 E4:.5 Db4:.5 C4:1', 'G4:.5 F4:.5 F4:.5 E4:.5 E4:.5 Db4:.5 Db4:.5 C4:.5', 'C4:3 E4:.5 F4:.5']
+    m += m[5:7] + ['C4:3 E4:.5 F4:.5']; k, o = list(m), list(m)
+    k[0] = '~G4:1.5 Ab4:.25 G4:.25 F4:.25 E4:.25 F4:.5 E4:.5 F4:.5'; k[1] = '~G4:1.5 Ab4:.25 Bb4:.25 Ab4:.25 G4:.25 F4:.5 E4:.5 F4:.5'; k[3] = '~E4:1.5 F4:.25 E4:.25 Db4:.25 C4:.25 Db4:.5 Ab4:.5 G4:.5'; k[4] = '~F4:1.5 G4:.25 F4:.25 E4:.25 Db4:.25 E4:.5 E4:.5 F4:.5'
+    k[7] = '~C4:1.5 Db4:.25 E4:.25 F4:.25 G4:.25 Ab4:.5 E4:.5 F4:.5'; k[10] = 'C4:.5 C5:.25 Bb4:.25 Ab4:.25 G4:.25 F4:.25 E4:.25 Db4:.25 C4:.25 Db4:.5 E4:.5 F4:.5'
+    for i, r in ((0, 'G4:.5 C4:.5 G4:.5 C4:.5 ~G4:1'), (1, 'G4:.5 C4:.5 G4:.5 C4:.5 ~G4:1'), (3, 'E4:.5 C4:.5 E4:.5 C4:.5 ~E4:1'), (4, 'F4:.5 C4:.5 F4:.5 C4:.5 ~F4:1'), (7, 'C4:.5 G3:.5 C4:.5 G3:.5 ~C4:1'), (10, 'C4:.5 G3:.5 C4:.5 G3:.5 ~C4:1')): o[i] = r + ' ' + ' '.join(o[i].split()[1:])
+    voice(kanun, K, ' | '.join(k), B, 4, '77778888777', up=12, under=.42, tr=T); voice(oud, O, ' | '.join(o), B, 4, '99998888999', tr=T)
+    r = 'C2 C2|C2 G1|C2 C2|C2 C2|F1 F1|C2 C2|G1 F1|C2 C2|C2 C2|G1 F1|C2 G1'.split('|')
+    low(L, ' '.join('{0}:1 {0}:1 {1}:2'.format(*x.split()) for x in r), B, .88)
+    beat(L, 'DDkTD.Tk', B / 2, 11, .6, {3: 'DDkTDtTt', 7: 'DDkTDtTt', 10: 'DDkTTtTt'}); drum(L, 'D...d...', B / 2, 11, .26); jingle(L, 'xoxoxoxo', B / 2, 11, .05)
+    return takht(O, K, L, .9, .7)
+def shahnaz():                                        # Longa Shahnaz: Santuri Edhem Efendi (1855-1926), here on D
+    B = 60 / 132; O, K, L = Mix(48 * B), Mix(48 * B, 2), Mix(48 * B, 3); T = {3: .1, 6: -.1, 10: .1, 1: -.1}
+    q = lambda t: ' '.join(x + ':.25' for x in t.split())
+    run1, run2 = q('A5 G5 F5 A5 G5 F5 E5 G5 F5 E5 D5 F5 E5 D5 C#5 E5'), q('D5 C#5 Bb4 D5 C#5 Bb4 A4 G#4 A4 Bb4 A4 G#4 F4 E4') + ' D4:.5'
+    arp = q('A4 C#5 E5 C#5 ' * 3)
+    m = ['A4:1 C#5:1 E5:1 A5:1', 'A4:1 C#5:1 E5:1 G5:1', run1, run2, arp + ' A5:1', arp + ' G5:1', run1, 'D5:.75 F5:.25 A5:.5 F5:.5 D5:.5 A4:.5 D5:1',
+         'A5:1 A5:1 A5:.5 A5:.5 C6:.25 Bb5:.25 A5:.5', q('G#5 A5 G#5 A5 G#5 A5 G#5 F5') + ' G#5:.5 A5:.5 ' + q('Bb5 D6 C6 Bb5'), q('A5 C6 Bb5 A5 G#5 Bb5 A5 G#5 F5 E5') + ' D5:.5 ' + q('F5 E5 D5 C#5'), 'D5:.75 F5:.25 A5:.5 F5:.5 D5:.5 ' + q('E5 F5 E5 D5 C#5 Bb4')]
+    k = list(m); k[0] = 'A4:.5 A4:.25 A4:.25 C#5:.5 C#5:.25 C#5:.25 E5:.5 E5:.25 E5:.25 ~A5:1'; k[1] = 'A4:.5 A4:.25 A4:.25 C#5:.5 C#5:.25 C#5:.25 E5:.5 E5:.25 E5:.25 ~G5:1'; k[4] = arp + ' ~A5:1'; k[5] = arp + ' ~G5:1'; k[8] = '~A5:1 ~A5:1 A5:.5 A5:.5 C6:.25 Bb5:.25 A5:.5'
+    voice(kanun, K, ' | '.join(k), B, 4, '887788786677', '----^^------', up=-7, under=.42, tr=T, hum=.002, least=.6); voice(oud, O, ' | '.join(m), B, 4, '998888889988', up=-19, tr=T, hum=.002, least=.28)
+    r = 'D2 D2|D2 C2|G1 C2|G1 D2|D2 D2|D2 C2|G1 C2|G1 D2|D2 D2|D2 D2|D2 G1|G1 A1'.split('|')
+    low(L, ' '.join('{0}:.75 {0}:.75 {0}:.5 {1}:.75 {1}:.75 {1}:.5'.format(*x.split()) for x in r), B, .85)
+    beat(L, 'D..T..Tk', B / 4, 24, .55, {7: 'D..T.tTt', 15: 'D..T.tTt', 23: 'D.tTtkTt'}); drum(L, 'D...', B / 2, 24, .24); jingle(L, 'xoxo', B / 2, 24, .05)
+    return takht(O, K, L, .8, .7)
+def sham():                                           # Ya Mal El Sham: traditional, rast on C; the steps E and B sit between flat and natural
+    B = 60 / 104; O, K, L = Mix(32 * B), Mix(32 * B, 2), Mix(32 * B, 3); T = {4: -.5, 11: -.5}
+    m = ['-:.5 C5:.5 C5:.5 B4:.5 C5:.75 B4:.25 A4:1', 'B4:1 C5:.5 C5:.5 B4:.75 A4:.25 G4:1', 'C5:.5 B4:.5 A4:.5 G4:.5 G4:.5 F4:.5 E4:.5 D4:.25 E4:.25', 'F4:.5 G4:.5 G4:.5 F4:.5 E4:.75 D4:.25 C4:.25 G4:.25 A4:.25 B4:.25']
+    v = ['C5:.5 C5:.5 C5:.5 B4:.5 C5:.25 D5:.25 C5:.25 B4:.25 A4:.25 B4:.25 A4:.5', 'B4:.25 C5:.25 A4:.25 B4:.25 C5:.25 D5:.25 C5:.25 D5:.25 B4:.25 C5:.25 A4:.25 B4:.25 G4:.5 A4:.25 B4:.25',
+         'C5:.5 B4:.5 A4:.5 G4:.5 G4:.25 A4:.25 G4:.25 F4:.25 E4:.5 D4:.25 E4:.25', 'F4:.5 G4:.25 A4:.25 G4:.25 A4:.25 F4:.25 G4:.25 E4:.25 F4:.25 D4:.25 E4:.25 C4:.25 G4:.25 A4:.25 B4:.25']
+    k = ' | '.join(m + v).replace('A4:1', '~A4:1').replace('G4:1', '~G4:1'); o = ' | '.join(['C5:.25 G4:.25' + m[0][4:]] + m[1:] + m).replace('| -:.5', '| C5:.25 G4:.25')
+    voice(kanun, K, k, B, 4, '66778888', '----^^^^', under=.42, tr=T); voice(oud, O, o, B, 4, '99997777', up=-12, tr=T)
+    low(L, ' '.join('{0}:1.5 {0}:.5 {1}:2'.format(*x.split()) for x in ('C2 F1|G1 G1|C2 G1|F1 C2|' * 2).strip('|').split('|')), B, .88)
+    beat(L, 'DTkTD.Tk', B / 2, 8, .6, {3: 'DTkTDtTt', 7: 'DTkTTtTt'}); drum(L, 'D...d...', B / 2, 8, .24); jingle(L, 'xoxoxoxo', B / 2, 8, .05)
+    return takht(O, K, L, .9, .7)
+def hava():                                           # Hava Nagila: a Hasidic tune of the 19th century, hijaz on E
+    B = 60 / 132; O, K, L = Mix(48 * B), Mix(48 * B, 2), Mix(48 * B, 3); T = {5: .1, 8: -.1}
+    a = 'E4:1 E4:1.5 G#4:.5 F4:.5 E4:.5 | G#4:1 G#4:1.5 B4:.5 A4:.5 G#4:.5 | A4:1 A4:1.5 C5:.5 B4:.5 A4:.5 | G#4:1 F4:.25 E4:.25 F4:.5 '
+    b = 'G#4:.5 G#4:1 F4:.5 E4:.5 E4:.5 E4:1 | F4:.5 F4:1 E4:.5 D4:.5 D4:.5 D4:1 | D4:1 F4:1.5 E4:.5 D4:.5 D4:.5 | G#4:1 F4:.25 E4:.25 F4:.5 '
+    x = f'{a} G#4:2 | {a} E4:2 | {b} E4:2'
+    k = x.replace('E4:2', 'E4:.5 E4:.25 F4:.25 G#4:.25 A4:.25 B4:.25 C5:.25', 1).replace('E4:1.5', '~E4:1.5').replace('G#4:1.5', '~G#4:1.5').replace('A4:1.5', '~A4:1.5').replace('G#4:2', '~G#4:2')
+    voice(kanun, K, k, B, 4, '666677778888', '--------^^^^', under=.42, tr=T); voice(oud, O, x.replace('E4:1.5', 'E4:.5 B3:.5 E4:.5').replace('G#4:1.5', 'G#4:.5 E4:.5 G#4:.5').replace('A4:1.5', 'A4:.5 E4:.5 A4:.5').replace('G#4:2', '~G#4:2').replace('E4:2', '~E4:2'), B, 4, '999988887777', up=-12, tr=T)
+    r = 'E1 B1|E1 B1|A1 E1|E1 E1|E1 B1|E1 B1|A1 E1|E1 E1|E1 B1|D2 A1|D2 A1|E1 E1'.split('|')
+    low(L, ' '.join('{0}:1 {0}:.5 {0}:.5 {1}:1 {0}:1'.format(*y.split()) for y in r), B, .88)
+    beat(L, 'D..T..Tk', B / 4, 24, .56, {7: 'D..T.tTt', 15: 'D..T.tTt', 23: 'D.tTtkTt'}); drum(L, 'D.d.', B / 2, 24, .24); jingle(L, 'oxox', B / 2, 24, .055)
+    return takht(O, K, L, .8, .7)
 PIECES = dict(sunrise=sunrise, scales=scales, waltz=waltz, grand=grand, oud=oud_solo, ouddance=oud_dance, bayat=oud_bayat, kanun=kanun_solo, kanunruns=kanun_runs, duet=duet,
-              deep=deep, drums=drums, handpan=handpan, harp=harp_song, bright=bright, chimes=chimes, classic=classic)
+              deep=deep, drums=drums, handpan=handpan, harp=harp_song, bright=bright, chimes=chimes, classic=classic,
+              lamma=lamma, helwa=helwa, shalabiya=shalabiya, banat=banat, zein=zein, sham=sham, shahnaz=shahnaz, hava=hava)
 
 # ---------- mastering ----------
 def kweight(b):                                      # loudness as people hear it (ITU-R BS.1770 weighting, ungated)

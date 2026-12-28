@@ -11,6 +11,8 @@ iPhone cannot wake a web app. So the app is opened and tapped once, and then sta
 - Long before the ring nothing plays and other apps keep their music. When the app is opened less than 26 hours before the ring, it takes the sound and keeps it until the ring, playing silence. This is the surest way: iPhone always gives the sound to an app that is open. Music that plays at that moment stops once, and can be started again.
 - In the background the app takes the sound only when nobody is listening (the phone was asleep and the alarm is less than 4 hours away; 26 hours until the app has seen that iPhone lets it wait without the sound), or 30 seconds before the ring.
 - If another app or a call wants the sound, the app lets go at once. It takes it again when it is opened, or as above.
+- On Shabbat (Friday evening until Saturday 17:00) the alarm goes first: nobody plays music then, so it was a call, and the app asks for the sound again and again until the call is over.
+- About 2.5 seconds after a ring the phone's sound output is switched off, which saves battery.
 - Every sound ends in real silence. When Safari gets no more data for a stream, it repeats the last 0.05 seconds again and again, which is a buzz.
 - If a test or an alarm did not ring, the app changes the way it waits by itself, says so, and shows a short code. `state()` in the script explains the code.
 
@@ -19,6 +21,7 @@ Known limits:
 - It cannot ring if the app is swiped away, if the phone is switched off or restarted, or if iPhone closes the app to free memory. The app says so when it is opened again. So: open it once on Friday, after all music and videos, and look for "Ready ✓".
 - The volume must be up.
 - An alarm during a phone call rings after the call.
+- If iPhone refuses to give the sound back to an app in the background after music or a call, the app must be opened once more before the ring. Whether a real iPhone does this has not been measured.
 - iPhone software older than 18 may show a small player.
 - It uses battery while it waits, most of all from the opening on Friday until the ring, when it plays silence and the phone does not sleep. How much has not been measured: start with a charged phone.
 - It is tested in Chromium, in WebKitGTK, on a model of the iPhone's sound rules and in Apple's simulator. None of these can prove how a real, locked iPhone behaves for a whole night.
@@ -37,4 +40,4 @@ Known limits:
 
 ## Sounds
 
-All pieces are original and rendered by `tools/make_sounds.py` from public-domain (CC0) recordings: Versilian Community Sample Library, FreePats classical guitar and handpan, D. Smolken's double bass. There is no free oud or kanun recording, so the oud is played on nylon guitar strings in pairs, and the kanun on plucked zither and harp strings, three to a note, both in their own maqam tunings.
+The group "Famous old songs" holds own arrangements of old tunes that are free to use: Lamma Bada, Ya Mal El Sham, El Bint El Shalabiya, Ya Banat Iskandaria, Ah Ya Zein (traditional), El Helwa Di (Sayed Darwish, 1892-1923), Longa Shahnaz (Santuri Edhem Efendi, 1855-1926), Hava Nagila (Hasidic tune). All other pieces are original. Everything is rendered by `tools/make_sounds.py` from public-domain (CC0) recordings: Versilian Community Sample Library, FreePats classical guitar and handpan, D. Smolken's double bass. There is no free oud or kanun recording, so the oud is played on nylon guitar strings in pairs, and the kanun on plucked zither and harp strings, three to a note, both in their own maqam tunings.
