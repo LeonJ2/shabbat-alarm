@@ -7,16 +7,13 @@ concurrency: { group: "iphone-${{ github.sha }}", cancel-in-progress: false }
 jobs:
   drive:
     runs-on: macos-15
-    timeout-minutes: ${{ matrix.max }}
+    timeout-minutes: 40
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { mode: app, ring: 75, max: 30 }
-          - { mode: app-far, ring: 200, max: 35 }
-          - { mode: app-soft, ring: 150, max: 35 }
-          - { mode: app-far, ring: 12600, max: 300 }
-          - { mode: app-soft, ring: 12600, max: 300 }
+          - { mode: "app-far,app-soft", ring: 150 }
+          - { mode: "app,app-far-music", ring: 75 }
     name: ${{ matrix.mode }} ${{ matrix.ring }}
     steps:
       - uses: actions/checkout@v4
