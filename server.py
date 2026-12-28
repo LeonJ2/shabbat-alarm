@@ -1,6 +1,6 @@
 import http.server, os, re, sys, threading, time, urllib.parse
 HERE = os.path.dirname(os.path.abspath(__file__)); cfg = {'mode': 'none', 'ring': '70'}; T0 = time.time(); out = open(sys.argv[1], 'a', buffering=1); lock = threading.Lock(); mark = [0]
-def folder(mode): return 'app12' if 'v12' in mode else 'app'
+def folder(mode): return 'app14' if 'v14' in mode else 'app12' if 'v12' in mode else 'app'
 def real(mode, ring):          # the real page, with one test alarm `ring` seconds after the first tap, and with a diary
     s = open(HERE + '/site/' + folder(mode) + '/index.html').read(); ver = re.search(r'name="version" content="(\d+)"', s)[1]
     def rep(a, b):
@@ -12,7 +12,7 @@ def real(mode, ring):          # the real page, with one test alarm `ring` secon
     if 'soft' in mode: rep('HOLD = 4 * HOUR, REACH = 26 * HOUR', 'HOLD = 0, REACH = 0')   # share the sound until 30 s before
     if 'shabbat' in mode: rep('const shabbat = t => {', 'const shabbat = t => { return true;')      # as if it were Shabbat now
     rep("setTimeout(check, 4e3);\n", "setTimeout(check, 4e3);\n" + DIARY.replace('%MODE%', mode).replace('%EVERY%', '120' if int(ring) > 900 else '10'))
-    return s.replace('<script>', "<script>localStorage.setItem('shabbat-alarm-version', JSON.stringify({ v:%V, at:Date.now() })); localStorage.setItem('shabbat-alarm', JSON.stringify({ way:0, sure:%s, alarms:[{ id:1, time:'08:00', days:[6], on:true, sound:'sunrise', len:30 }] }));</script>\n<script>".replace('sure:%s', 'sure:false' if 'far' in mode else 'sure:true').replace('%V', ver), 1)
+    return s.replace('<script>', "<script>localStorage.setItem('shabbat-alarm-version', JSON.stringify({ v:%V, at:Date.now() })); localStorage.setItem('shabbat-alarm', JSON.stringify({ %OWN% way:0, sure:%s, alarms:[{ id:1, time:'08:00', days:[6], on:true, sound:'sunrise', len:30 }] }));</script>\n<script>".replace('sure:%s', 'sure:false' if 'far' in mode else 'sure:true').replace('%V', ver), 1).replace('%OWN%', 'call:true,' if 'own' in mode else '')
 DIARY = """
 { const t0 = Date.now(), log = x => { fetch('/log?m=%MODE%&e=' + encodeURIComponent(((Date.now() - t0) / 1000).toFixed(1) + ' ' + x)).catch(() => {}); };
   let key = '', n = 0, said = false, heard = null; const S = navigator.audioSession;

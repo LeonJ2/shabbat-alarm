@@ -13,12 +13,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { mode: "app-v12-far-twice,app-v12-soft-twice", ring: 100 }
-          - { mode: "app-v12,app-v12-far-music", ring: 75 }
-          - { mode: "app-v12-far-call_-100_-60,app-v12-far-call_-12_20", ring: 150, calls: 1 }
-          - { mode: "app-v12-far-shabbat-call_-100_-60,app-v12-far-shabbat-call_8_20", ring: 150, calls: 1 }
-          - { mode: "app-v12-soft-call_-60_20,app-v12-soft-call_-100_-60", ring: 150, calls: 1 }
-          - { mode: "app-v11-far-call_-12_20,app-v11-far-call_-100_-60", ring: 150, calls: 1 }
+          - { mode: "app-v14-far-own,app-v14-far", ring: 75 }
+          - { mode: "app-v14-far-own-music,app-v14-soft-own", ring: 75 }
     name: ${{ matrix.mode }} ${{ matrix.ring }}
     steps:
       - uses: actions/checkout@v4
