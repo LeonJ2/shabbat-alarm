@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Shabbat Alarm</title>
-<meta name="version" content="17">
+<meta name="version" content="18">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3b0c1d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -55,6 +55,7 @@ h1{font-size:21px;line-height:1.1}
 .rows>:focus-visible{outline-offset:-4px;border-radius:22px}
 .rows b{font-weight:500;color:var(--soft);white-space:nowrap;margin-left:12px}
 .rows b::after{content:"";display:inline-block;width:8px;height:8px;margin:0 2px 2px 10px;border:solid var(--soft);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.rows #nap b::after{display:none}
 .rows select{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;font-size:16px}
 footer{position:-webkit-sticky;position:sticky;bottom:0;margin-top:auto;padding:16px 0 max(12px,env(safe-area-inset-bottom));background:var(--bg);text-align:center}
 .big{width:100%;height:52px;border-radius:26px;font-size:17px;font-weight:700;background:var(--hot);color:var(--hotink)}
@@ -148,7 +149,7 @@ h3{font-size:14px;font-weight:500;color:var(--soft)}
 
 <div id="more" class="sheet" role="dialog" aria-modal="true" aria-labelledby="mh" hidden><div class="card" tabindex="-1">
   <header><h2 id="mh">More</h2><button class="done" type="button">Done</button></header>
-  <div class="rows"><button id="volume" type="button"><span>Check volume</span><b id="volumeState"></b></button><button id="openRemind" type="button"><span>Friday reminder</span><b id="remindState"></b></button><button id="openTest" type="button"><span>Test</span><b id="testState"></b></button></div>
+  <div class="rows"><button id="volume" type="button"><span>Check volume</span><b id="volumeState"></b></button><button id="openRemind" type="button"><span>Friday reminder</span><b id="remindState"></b></button><button id="openTest" type="button"><span>Test</span><b id="testState"></b></button><p id="nap"><span>Battery saver</span><b id="napState"></b></p></div>
   <p class="mid"><button id="version" class="small" type="button"></button></p>
 </div></div>
 
@@ -198,13 +199,19 @@ h3{font-size:14px;font-weight:500;color:var(--soft)}
    plays the last 50 ms again and again, which is a buzz, until the element is stopped. So every sound ends with TAIL seconds
    of real silence, silence keeps flowing as long as the engine runs in hold (`feed`), and for REST after a sound nothing is
    switched at all.
+   Battery saver: hold costs battery all night. So on ordinary nights, while it waits soft, the app rehearses: when the phone wakes
+   for a moment in the last NAP before the time of the alarm, it takes the sound, in silence, for two minutes, see `rehearse`. A
+   wake-up later than SPARE before the alarm is a bad one. After three good mornings in a row it may sleep in the real night too: it
+   waits soft and takes the sound at the first wake-up less than HOLD before the ring. That is much more room than it needed in the
+   rehearsals, because one night can be deeper than the others. A single sleep longer than DEEP is a warning: it holds from then on,
+   and every other bad morning does the same, until there are three good ones again. What is left: a first sleep longer than HOLD.
    Never set navigator.mediaSession and never connect anything to ctx.destination while waiting: both bring a player. */
 const $ = id => document.getElementById(id);
 const VERSION = +document.querySelector('meta[name=version]').content;
-const NEWS = ['Simpler, with smaller text', 'Test, volume and reminder are under More'];
+const NEWS = ['Battery saver: the app learns to sleep at night and wake up before the alarm', 'Works by itself, nothing to do'];
 const KEY = 'shabbat-alarm', BOX = 'shabbat-alarm-media-5';
 const MIN = 6e4, HOUR = 36e5;
-const LAST = 6e3, EARLY = 30e3, TIGHT = 20 * MIN, HOLD = 4 * HOUR, REACH = 26 * HOUR;   // see above
+const LAST = 6e3, EARLY = 30e3, TIGHT = 20 * MIN, HOLD = 4 * HOUR, REACH = 26 * HOUR, NAP = 90 * MIN, SPARE = 45 * MIN, DEEP = 2 * HOUR;   // see above
 const TAIL = .5, REST = 2500;                         // seconds, ms: the quiet end of every sound
 const NEAR = 90e3, LATE = 10 * MIN;                   // prepare the ring; a phone that slept or a call may delay it by this much
 const GAIN = 1.6, PAD = .15, RATE = 44100;                        // every tone file has PAD seconds of its loop repeated at both ends
@@ -237,7 +244,7 @@ const tidy = d => Array.isArray(d) ? [0, 1, 2, 3, 4, 5, 6].filter(x => d.include
 const before = read(KEY), had = before && typeof before === 'object' && !Array.isArray(before) ? before : {};
 const mine = 'way' in had, thing = o => mine && o && typeof o === 'object' && +o.due > 0 ? o : null;     // saved by this version or a later one?
 const inClock = !mine && (Array.isArray(had.mine) && had.mine.length > 0 || +had.step > 1);              // versions 8 and 9: alarms made in the Clock app
-const store = { alarms:bring(had), armed:thing(had.armed), log:thing(had.log), result:thing(had.result), way:[1, 2].includes(had.way) ? had.way : 0, sure:had.sure === true, asked:had.asked || '', route:ROUTES.includes(had.route) ? had.route : ROUTES[0], deaf:+had.deaf || 0, push:had.push && +had.push.at > 0 && typeof had.push.code === 'string' ? { at:+had.push.at, code:had.push.code } : null };
+const store = { alarms:bring(had), armed:thing(had.armed), log:thing(had.log), result:thing(had.result), way:[1, 2].includes(had.way) ? had.way : 0, sure:had.sure === true, asked:had.asked || '', naps:(Array.isArray(had.naps) ? had.naps : []).filter(n => n && +n.at > 0).map(n => ({ at:+n.at, ok:n.ok === true })).slice(-6), route:ROUTES.includes(had.route) ? had.route : ROUTES[0], deaf:+had.deaf || 0, push:had.push && +had.push.at > 0 && typeof had.push.code === 'string' ? { at:+had.push.at, code:had.push.code } : null };
 const save = () => write(KEY, store);
 function bring(o) {                                   // the alarms of any version before
   const list = (Array.isArray(o.alarms) ? o.alarms : [{ time:valid(o.time) ? o.time : '08:00', days:[6], on:!!o.on, sound:o.sound }])
@@ -371,7 +378,10 @@ const clips = () => OS >= 17.02 && OS < 18 || store.way > 1;
 const awake = () => clips() ? hush : [live];          // what keeps the app awake
 const play = el => { try { const p = el.play(); if (p) p.catch(e => { trouble = e.name; }); } catch (e) { trouble = e.name; } };
 const session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch {} };
-const firm = wait => wait <= HOLD || wait <= REACH && (store.way > 0 || !store.sure);
+const proven = now => { const l = store.naps.slice(-3); return !store.way && store.sure && l.length === 3 && l.every(n => n.ok) && now - l[2].at < 5 * 24 * HOUR; };
+let deep = 0;                                         // when the phone last woke from a very long sleep
+const reach = now => proven(now) ? HOLD : REACH;       // from when on the app keeps the phone awake
+const firm = (wait, now) => wait <= HOLD || !proven(now) && wait <= REACH && (store.way > 0 || !store.sure || now - deep < 14 * HOUR);
 const north = (() => { const y = new Date().getFullYear(), o = m => new Date(y, m, 1).getTimezoneOffset(); return o(0) > o(6); })();
 const shabbat = t => { const d = new Date(t), h = d.getHours(); return d.getDay() === 6 ? h < 17 : d.getDay() === 5 && h >= (north && d.getMonth() % 10 < 2 ? 18 : 21); };   // in winter it begins early
 const alive = () => !!ctx && ctx.state !== 'closed' && awake().some(q => !q.paused);
@@ -463,8 +473,8 @@ function clearPlans(keep) { for (const [k, p] of [...plans]) if (!keep || !keep.
 function arm() {                                      // only inside a tap
   const now = Date.now(), l = agenda(now); if (!l.length) return;
   const wait = l[0].due - now; tight = wait <= TIGHT; taken = night = redo = false; hint = ''; dead = 0;
-  try { wake(now, wait <= REACH); } catch { hint = 'It did not start. Tap again.'; return; }
-  armed = true; last = now; lastRun = performance.now(); note(l[0], now);
+  try { wake(now, wait <= reach(now)); } catch { hint = 'It did not start. Tap again.'; return; }
+  armed = true; armedAt = last = now; lastRun = performance.now(); note(l[0], now);
   for (const e of l) bytes(e.sound).then(b => { raw[e.sound] = b; }).catch(() => {});
 }
 function off() {                                      // nothing to wait for: let the phone put the app to sleep
@@ -476,13 +486,32 @@ const settling = () => { rest = alive() ? Date.now() + REST : 0; };
 /* For a screenshot, if something went wrong: version, iPhone software, way and + if sure, route, h(old) or s(oft), output running or not,
    times that another app took the sound, times that the app got it back unseen / did not, seconds the phone slept, seconds the
    app was frozen, engine state, last error. */
-const state = () => [VERSION, osm ? osm[1] + '.' + osm[2] : '-', 'w' + store.way + (store.sure ? '+' : ''), 'r' + ROUTES.indexOf(store.route), mode[0] + (steady ? 1 : 0), 'L' + lost, 'B' + won + '/' + denied, 'S' + Math.round(slept / 1000), 'F' + Math.round(froze / 1000), ctx ? ctx.state.slice(0, 3) : '-', trouble.slice(0, 10)].filter(Boolean).join(' ');
+const state = () => [VERSION, osm ? osm[1] + '.' + osm[2] : '-', 'w' + store.way + (store.sure ? '+' : ''), 'r' + ROUTES.indexOf(store.route), mode[0] + (steady ? 1 : 0), 'L' + lost, 'B' + won + '/' + denied, 'S' + Math.round(slept / 1000), 'F' + Math.round(froze / 1000), 'N' + store.naps.map(n => +n.ok).join(''), ctx ? ctx.state.slice(0, 3) : '-', trouble.slice(0, 10)].filter(Boolean).join(' ');
 function note(ev, now) { beat = now; store.armed = { due:ev.due, beat:now, trial:!!ev.trial, state:state() }; save(); }   // tells the next start what happened
 function change() {                                   // after a switch, an edit or a test button
   save(); expire(Date.now()); clearPlans();
   if (agenda(Date.now()).length) arm(); else if (armed && !ring) off();
   tick();
 }
+let drill = 0, drilled = '', inside = 0;               // a rehearsal since;  the last day that is settled;  the last look inside the hours before the alarm
+function rehearse(now, next, asleep) {                // asleep: the phone has slept until this moment, so nobody is listening to anything
+  if (!next || trial || ring || demo) { drill = 0; return; }
+  const t = new Date(next.due), d = new Date(now); d.setHours(t.getHours(), t.getMinutes(), 0, 0); const at = +d, from = at - NAP, to = at - (at === next.due ? 15 * MIN : SPARE), day = d.toDateString(), real = at === next.due;
+  const mark = ok => { drilled = day; store.naps = store.naps.concat({ at:now, ok }).slice(-6); save(); };
+  if (drill) {
+    const had = steady && mode === 'hold', over = had && now - drill > 2 * MIN, no = !had && (denied > drill0 || now - drill > 2e4);
+    if (!hid || taken && denied === drill0) { drill = 0; drilled = day; }      // the user is up: says nothing
+    else if (over || no) { mark(over); drill = 0; }
+    if (!drill && mode === 'hold' && !real) share(now); return;
+  }
+  if (drilled === day || !hid) return;
+  if (now >= from && now <= to) { inside = now; if (!real && asleep && mode === 'soft') { drill = now; drill0 = denied; } }
+  else if (now > to && now < at + 3 * HOUR) {
+    if (real) { if (proven(now)) mark(mode === 'hold' && steady); } else if (inside < from && hid < from && armedAt < from) mark(false);     // it slept through all of it
+    drilled = day;
+  }
+}
+let drill0 = 0, armedAt = 0;
 function sound(now, wait) {                           // who has the sound now, this app or the others?
   const must = !!ring || !!demo || wait <= LAST, still = now < rest, gone = awake().every(q => q.paused);
   const own = must || wait <= REACH && shabbat(now) && shabbat(now + wait) && (mode === 'hold' || taken && wait <= 9 * HOUR);   // nobody plays music now, so it was a call: ask again and again until it is over
@@ -490,7 +519,7 @@ function sound(now, wait) {                           // who has the sound now, 
     lost++; if (demo) { stopDemo(); rest = 0; return settle(); } if (!own) { taken = true; rest = 0; }
   }
   if (mode === 'hold' && !own && !steady && now - got > 9e3) { taken = true; denied++; }   // the phone does not give it
-  const want = own || !taken && (still && mode === 'hold' || wait <= EARLY || tight && wait <= TIGHT || night && firm(wait) || wait <= REACH && (mode === 'hold' || !hid));
+  const want = own || !taken && (still && mode === 'hold' || wait <= EARLY || tight && wait <= TIGHT || night && firm(wait, now) || proven(now) && wait <= HOLD && shabbat(now) || drill > 0 || wait <= reach(now) && (mode === 'hold' || !hid));
   if (want && (mode !== 'hold' || redo || gone && now - got > 1e3 || must && !flows(now) && now - got > 3e3 || !must && own && !steady && now - got > Math.min(6, tries) * 1e4)) { redo = false; take(now); }
   else if (!want && mode === 'hold') share(now);
   else if (!want && gone && now - asked > 2500) { asked = now; awake().forEach(q => play(q)); }   // stay awake; this does not touch other apps
@@ -565,7 +594,7 @@ function stopDemo() { if (demo && demo.plan) { demo.plan.kill(); settling(); } d
 function tick() {
   const now = Date.now(), run0 = performance.now(), gap = now - last, idle = run0 - lastRun; last = now; lastRun = run0;
   if (ctx && ctx.currentTime !== seenT) { seenT = ctx.currentTime; seenAt = now; }
-  if (armed && gap - idle > 2500) { slept += gap - idle; if (hid) { night = true; taken = false; if (mode === 'hold') redo = true; } }   // performance.now() stands still while the phone sleeps
+  const asleep = armed && gap - idle > 2500; if (asleep) { slept += gap - idle; if (gap - idle > DEEP) { deep = now; store.naps = store.naps.concat({ at:now, ok:false }).slice(-6); save(); } if (hid) { night = true; taken = false; if (mode === 'hold') redo = true; } }   // performance.now() stands still while the phone sleeps
   if (armed && hid && idle > 25e3) { froze += idle; store.sure = false; if (store.way < 2) store.way = mode === 'hold' && alive() ? 2 : 1; save(); }   // the phone was awake, but iPhone had stopped the app: this way does not work here
   else if (armed && hid && mode === 'soft' && run0 - calm > 5 * MIN && !store.way && !store.sure) { store.sure = true; save(); }   // iPhone would have stopped it long ago
   if (rest && now >= rest) { rest = 0; if (!armed && !ring && !demo) off(); }
@@ -574,6 +603,7 @@ function tick() {
     if (ring && now > ring.end + 250) finish(false);
     const w = store.armed; let l = agenda(now);
     if (armed && w && now - w.due > late()) { miss({ due:w.due, trial:w.trial, state:w.state, beat:gap > MIN ? now - gap : w.beat }); l = agenda(now); if (!l.length) off(); }
+    if (armed) rehearse(now, l[0], asleep);
     if (armed || ring || demo) sound(now, l.length ? l[0].due - now : 1e12);
     if (armed) {
       const close = l.filter(e => e.due - now < NEAR); clearPlans(close.map(keyOf));
@@ -587,7 +617,10 @@ function tick() {
   if (!document.hidden) draw();
 }
 const pace = () => hid && !tight && !ring && store.armed && store.armed.due - last > 2 * MIN ? 900 : 200;
-setInterval(() => { if (Date.now() - last >= pace()) tick(); }, 250);
+(function beatOn() {                                  // while it holds, the phone cannot fall asleep: looking every 5 seconds is enough, and saves battery
+  if (Date.now() - last >= pace()) tick();
+  setTimeout(beatOn, hid && mode === 'hold' && steady && !drill && !tight && !ring && !demo && !trial && store.armed && store.armed.due - Date.now() > 10 * MIN ? 5e3 : 250);
+})();
 for (const el of [live, bell]) el.addEventListener('timeupdate', () => { if (Date.now() - last > 1900) tick(); });   // a second timer, in case iPhone slows the first one down
 live.addEventListener('pause', felt);
 
@@ -611,6 +644,7 @@ function draw() {
   put('status', demo && !anyOpen() ? 'Press volume up' : trial ? 'Test in ' + left(trial.due - now) : !nx || !up ? '' : far && store.way > 0 ? 'Next: ' + when : steady || mode === 'hold' ? 'Ready ✓' : 'Starting…');
   put('note', trial ? 'Lock the phone now.' : nx && up ? far && store.way > 0 ? eve : 'Rings ' + when + (far ? '.\nDon’t swipe the app away.\n' + eve : '.\nDon’t swipe the app away.')
     : osm && !installed && !framed ? 'First tap Share, then Add to Home Screen.' : nx ? (hint || (stuck(now) ? 'It did not start. Tap again.' : 'Tap it once.')) + '\nThen it rings ' + when + '.' : store.alarms.length ? 'All alarms are off.' : '');
+  { const l = store.naps, k = l.length - 1 - l.map(n => n.ok).lastIndexOf(false); put('napState', proven(now) ? 'On ✓' : 'Learning ' + Math.min(3, k) + '/3'); }
   put('volumeState', demo ? 'Press volume up' : '');
   put('remindState', { off:'Off', wait:'Not finished', stop:'Stopped', on:'On ✓' }[reminder(now)]);
   if (!$('remind').hidden) drawRemind(now);
@@ -822,7 +856,7 @@ document.addEventListener('visibilitychange', () => {
 /* ---------- start ---------- */
 const was = store.armed; store.armed = null;
 if (was) {
-  store.sure = false;                                 // the app did not stay open
+  store.sure = false; store.naps = [];                // the app did not stay open
   if (opened > was.due || was.trial) miss(Object.assign(was, { closed:true })); else hint = 'The app was closed at ' + say(was.beat) + '.\nTap it once.';
 }
 expire(opened); save(); list(); draw();

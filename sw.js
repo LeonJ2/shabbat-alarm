@@ -1,6 +1,6 @@
 // Makes the app open without internet. Online, the page always comes from the network, so a new version shows on the next opening.
 // When this file changes, set the number in V to the version of the page. Raise M only when a sound or an icon changes.
-const V = 'shabbat-alarm-app-17', M = 'shabbat-alarm-media-5';
+const V = 'shabbat-alarm-app-18', M = 'shabbat-alarm-media-5';
 const ICONS = ['icons/icon-180.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 const fresh = u => new Request(u, { cache: 'no-store' });
 self.addEventListener('install', e => e.waitUntil((async () => {
