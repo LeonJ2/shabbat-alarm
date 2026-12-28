@@ -18,6 +18,7 @@ Known limits:
 - The volume must be up.
 - An alarm during a phone call rings after the call.
 - iPhone software older than 18 may show a small player.
+- It uses some battery while it waits: iPhone's own rule for sound from web apps (seen in the iOS 18.6 simulator) keeps the phone from sleeping, even though nothing plays and the sound output is off. How much has not been measured.
 - It is tested in Chromium, in WebKitGTK, on a model of the iPhone's sound rules and in Apple's simulator. None of these can prove how a real, locked iPhone behaves for a whole night.
 
 ## What did not work before
