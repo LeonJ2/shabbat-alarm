@@ -27,7 +27,8 @@ if (require.main === module) (async () => {
   const code = JSON.parse(PHONE); if (what === 'test') process.exit(await send(code, 'Wake-up test') ? 0 : 1);
   if (!WAKE) return console.log(what === 'check' ? 'The app has not sent the times yet' : 'no');
   let t; try { t = read(WAKE, code.key); } catch { if (what === 'check') { console.log('The times cannot be read: PHONE is not the code of this phone'); process.exit(1); } console.error('cannot read the times'); return console.log('no'); }
-  if (what === 'check') return console.log('The times can be read');
+  if (what === 'check') {                                // how the setup stands. No times: everybody can read this
+    console.log('The times can be read'); const [v, way, test, last] = t.how || []; if (v) console.log(['App version ' + +v, 'Ring when closed: ' + way, 'Test ring: ' + test, 'Last alarm: ' + last].map(x => String(x).slice(0, 60)).join('\n')); return; }
   const due = next(t, new Date()); if (what === 'when') return console.log(due ? name(due, code.key) : 'no');
   if (!due || name(due, code.key) !== id) process.exit(1);
   let ok = false; for (const b of plan((due - Date.now()) / 6e4)) { await new Promise(r => setTimeout(r, Math.max(0, due - b * 6e4 - Date.now()))); ok = await send(code, 'Alarm at ' + said(due, t.zone)) || ok; }

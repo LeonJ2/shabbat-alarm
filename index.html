@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Shabbat Alarm</title>
-<meta name="version" content="22">
+<meta name="version" content="23">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3b0c1d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -65,6 +65,7 @@ footer{position:-webkit-sticky;position:sticky;bottom:0;margin-top:auto;padding:
 .big{width:100%;height:52px;border-radius:26px;font-size:17px;font-weight:700;background:var(--hot);color:var(--hotink)}
 #status{font-weight:600;font-size:16px;color:var(--hot)}
 #start+#status{margin-top:0}
+#fix{margin-top:14px}
 #note{margin-top:2px;font-size:14px;color:var(--soft);text-wrap:balance;white-space:pre-line}
 .small{font-size:13px;color:var(--soft);min-height:42px;padding:0 10px}
 
@@ -134,6 +135,7 @@ h3{font-size:14px;font-weight:500;color:var(--soft)}
     <button id="start" class="big" type="button" hidden>Turn on</button>
     <p id="status"></p>
     <p id="note"></p>
+    <button id="fix" class="big" type="button" hidden></button>
     <button id="old" class="small" type="button" hidden></button>
     <button id="openMore" class="small" type="button">More</button>
   </footer>
@@ -232,7 +234,7 @@ h3{font-size:14px;font-weight:500;color:var(--soft)}
    Never set navigator.mediaSession and never connect anything to ctx.destination while waiting: both bring a player. */
 const $ = id => document.getElementById(id);
 const VERSION = +document.querySelector('meta[name=version]').content;
-const NEWS = ['Rings even if this app is closed', 'Turn it on once: More, Ring when closed'];
+const NEWS = ['The main screen shows what is missing', 'A missed alarm shows how to fix it'];
 const KEY = 'shabbat-alarm', BOX = 'shabbat-alarm-media-5';
 const MIN = 6e4, HOUR = 36e5;
 const LAST = 6e3, EARLY = 30e3, TIGHT = 20 * MIN, HOLD = 4 * HOUR, REACH = 26 * HOUR, DEEP = 2 * HOUR;   // see above
@@ -690,6 +692,7 @@ function draw() {
   const g = store.log, show = g && !shut && now - g.due < 36 * HOUR;
   hide('last', !show);
   if (show) put('last', g.ok ? 'Rang ' + say(g.from) + ' ✓  ' + (g.byHand ? 'You stopped it.' : 'Stopped by itself after ' + secs(Math.round((g.to - g.from) / 1000)) + '.') : 'Missed ' + say(g.due));
+  const lack = !nx || trial || ring || !far0 && !up ? '' : fixes(); hide('fix', !lack); if (lack) put('fix', lack);
   hide('old', !(osm && OS < 18)); if (osm) put('old', 'iPhone software ' + osm[1] + '.' + osm[2] + ' is old. Tap here.');
   put('version', now - toldAt < 5e3 ? told : 'Version ' + VERSION + ' ✓  Updated ' + new Date(mark.at).toLocaleDateString([], { month:'short', day:'numeric' }) + ', ' + say(mark.at));
   hide('ring', !ring);
@@ -699,7 +702,8 @@ function draw() {
   if (missed && !ring && $('pop').hidden) {
     const m = missed, why = !m.trial && phoneOn() ? 'The ring did not go out.\nTap More, Ring when closed, Test ring.' : m.closed ? 'The app was closed.\nLeave it open. Don’t swipe it away.' : m.from ? 'iPhone did not let it play.\n' : 'iPhone stopped the app at ' + say(m.gone) + '.\n'; missed = null;
     if (m.trial) pop('The test did not ring', m.closed ? why : why + 'Now it will wait another way.', [], 'Test again', 'Later', () => test(60), m.state);
-    else pop('Missed ' + say(m.due), m.closed || phoneOn() ? why : why + 'Leave it open. Don’t swipe it away.', [], 'OK', '', null, m.state);
+    else if (!phoneOn()) pop('Missed ' + say(m.due), (m.closed ? 'The app was closed.\n' : why) + 'It can ring even when closed. Set it up once.', [], 'Set it up', 'Later', () => { open('phone'); draw(); }, m.state);
+    else pop('Missed ' + say(m.due), why, [], 'Test ring', 'Later', () => { open('phone'); draw(); }, m.state);
   }
 }
 function list() {
@@ -811,7 +815,9 @@ let telling = false, tellAt = 0;
 function times(now) {                                 // what GitHub has to know
   const weekly = {}, once = []; if (!store.gh.off) for (const a of store.alarms) if (a.on) { for (const d of a.days) (weekly[DAYS3[d]] = weekly[DAYS3[d]] || []).push(a.time); if (!a.days.length && a.at > now) once.push(+a.at); }
   const w = {}; for (const d of DAYS3) if (weekly[d]) w[d] = [...new Set(weekly[d])].sort();
-  return JSON.stringify({ zone:Intl.DateTimeFormat().resolvedOptions().timeZone, weekly:w, once:once.sort((x, y) => x - y) });
+  const p = store.phone, t = p && p.test, l = store.log;      // how it stands, no times: `wake.js check` prints this, so that a wrong setup can be found from afar
+  const how = store.gh.off ? undefined : [VERSION, phoneWay().replace(' ✓', ''), !t || !t.sent ? 'no' : t.sent < 0 ? 'refused' : p.heard === undefined ? 'sent' : p.heard ? 'heard' : 'not heard', !l ? 'none' : l.ok ? l.bark ? 'Bark rang' : 'the app rang' : l.closed ? 'missed, the app was closed' : 'missed'];
+  return JSON.stringify({ zone:Intl.DateTimeFormat().resolvedOptions().timeZone, weekly:w, once:once.sort((x, y) => x - y), how });
 }
 async function scramble(text) {
   const e = new TextEncoder(), k = await crypto.subtle.importKey('raw', await crypto.subtle.digest('SHA-256', e.encode('alarm-times:' + JSON.parse(store.push.code).key)), 'AES-GCM', false, ['encrypt']), iv = crypto.getRandomValues(new Uint8Array(12));
@@ -856,6 +862,8 @@ const phoneWay = () => { const n = Date.now(); if (!way0 || Math.abs(n - way0.at
 const way1 = () => { const p = store.phone; return !p || p.off ? 'Off' : !p.key ? 'Not finished' : p.bad ? 'Stopped' : dirty(p) ? 'Saving…' : 'On ✓'; };
 const dirty = p => wanted(Date.now()).some(w => (p.jobs[w.id] || {}).sig !== w.sig) || Object.keys(p.jobs).some(k => !store.alarms.some(a => a.id === +k));     // something is not saved there yet, or a deleted alarm still is
 const phoneOn = () => phoneWay() === 'On ✓';
+const fixes = () => { const w = phoneWay(), p = store.phone; return w === 'Off' ? 'Make it ring when closed' : w === 'Not finished' ? 'Finish the setup' : w === 'Stopped' ? 'Fix the setup' : w === 'On ✓' && p.heard !== true ? 'Test it once' : ''; };
+$('fix').addEventListener('click', () => { open('phone'); draw(); });
 const jobAt = (due, id) => { const p = store.phone, hit = store.alarms.find(a => a.id === id && p.jobs[a.id] || p.jobs[a.id] && a.time === hhmm(due) && (!a.days.length || a.days.includes(new Date(due).getDay()))); return hit && (p.jobs[hit.id].sig || '').length > 3 ? p.jobs[hit.id].id : 0; };
 const two = n => (n < 10 ? '0' : '') + n, hhmm = t => { const d = new Date(t); return two(d.getHours()) + ':' + two(d.getMinutes()); };
 function jobOf(name, sound, at, days) {                // at: a moment, for once;  days: every week
@@ -959,7 +967,8 @@ function drawPhone(now) {
 }
 function usePhone(text) {
   const k = String(text || '').trim(), p = store.phone; $('phoneKey').value = '';
-  if (!p || p.off) { const m = BARK.exec(k); if (!m) return pop('That is not the address', 'In Bark, copy the first address.\nIt begins with https://api.day.app/', [], 'OK'); store.phone = { bark:m[1], key:'', jobs:{}, bad:0, off:false, looked:0, test:null }; save(); return draw(); }
+  if (!p || p.off) { const m = BARK.exec(k); if (!m) return pop('That is not the address', 'In Bark, copy the first address.\nIt begins with https://api.day.app/', [], 'OK'); const n = store.phone = { bark:m[1], key:'', jobs:{}, bad:0, off:false, looked:0, test:null }; save(); draw();
+    fetch('https://api.day.app/register/' + m[1], { cache:'no-store' }).then(r => r.status === 400 ? r.json() : null).then(j => { if (j && j.code === 400 && store.phone === n && !n.key) { store.phone = null; save(); draw(); pop('Bark does not know this address', 'Open Bark, allow notifications, and copy the first address again.', [], 'OK'); } }).catch(() => {}); return; }
   if (!TKEY.test(k)) return pop('That is not the key', 'On cron-job.org open Settings, then Display Key, and copy it.', [], 'OK');
   p.key = k; p.bad = 0; p.jobs = {}; p.test = null; p.fresh = true; postAt = 0; save(); draw(); post(true);
 }
