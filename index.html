@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Shabbat Alarm</title>
-<meta name="version" content="24">
+<meta name="version" content="25">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3b0c1d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -227,17 +227,17 @@ h3{font-size:14px;font-weight:500;color:var(--soft)}
    It holds from the opening on, as before, as long as one of these is not known: iPhone lets the app wait soft (`way`, `sure`: 5 minutes in
    the background), and lets it take the sound from there (`can`: tried twice, in silence, when the phone wakes from a sleep long after the last
    hold, see `attempt`; a refusal or a missed ring takes it back). Without internet no
-   push can come and the phone has fewer reasons to wake up, so then it stays awake too (`dark`).
+   push can come and the phone has fewer reasons to wake up, so then it takes the sound earlier, ALONE before the ring (`dark`), and without proof it stays awake.
    Every other time that it takes the sound back in the background, after music for example, counts as a try as well (`proof`). A sleep longer than DEEP is a warning: it holds from then on. What is left: no push, and a first sleep longer than HOLD.
    Ring when closed (`store.phone`): iPhone lets no web app ring when it is closed. So the free app Bark rings, with a "critical alert": loud, also on silent. cron-job.org,
    a free timer service, calls it at the exact minute; this page writes one job for each alarm there. Then this app is the reserve: see `cover`.
    Never set navigator.mediaSession and never connect anything to ctx.destination while waiting: both bring a player. */
 const $ = id => document.getElementById(id);
 const VERSION = +document.querySelector('meta[name=version]').content;
-const NEWS = ['Rings with your own sound, also when closed', 'Please test it once more'];
+const NEWS = ['Less battery without internet', 'Tells you when there is no internet'];
 const KEY = 'shabbat-alarm', BOX = 'shabbat-alarm-media-5';
 const MIN = 6e4, HOUR = 36e5;
-const LAST = 6e3, EARLY = 30e3, TIGHT = 20 * MIN, HOLD = 4 * HOUR, REACH = 26 * HOUR, DEEP = 2 * HOUR;   // see above
+const LAST = 6e3, EARLY = 30e3, TIGHT = 20 * MIN, HOLD = 4 * HOUR, REACH = 26 * HOUR, DEEP = 2 * HOUR, ALONE = 6 * HOUR;   // see above
 const TAIL = .5, REST = 2500;                         // seconds, ms: the quiet end of every sound
 const NEAR = 90e3, LATE = 10 * MIN;                   // prepare the ring; a phone that slept or a call may delay it by this much
 const GAIN = 1.6, PAD = .15, RATE = 44100;                        // every tone file has PAD seconds of its loop repeated at both ends
@@ -414,10 +414,11 @@ let deep = 0;                                         // when the phone last wok
 let dark = 0;                                         // how long there has been no internet, in ms that the phone was awake. A sleeping phone may leave the Wi-Fi for a moment, that does not count
 const cut = () => dark > 1e4;
 const trusts = () => !store.way && store.sure;        // iPhone does not stop the app when it waits soft
-const sleeps = () => (phoneOn() || trusts() && store.can > 1) && !cut();     // when Bark rings, this app may sleep without proof
+const sleeps = () => !cut() && phoneOn() || trusts() && store.can > 1;     // when Bark rings, this app may sleep without proof. Without internet it is alone: only with proof
+const span = () => cut() ? ALONE : HOLD;
 const EVE = 14 * HOUR;
-const reach = () => sleeps() ? HOLD : REACH;          // from when on the app keeps the phone awake
-const firm = (wait, now) => wait <= HOLD || wait <= (sleeps() ? now - deep < EVE ? EVE : 0 : store.can > 1 && trusts() ? EVE : REACH);
+const reach = () => sleeps() ? span() : REACH;          // from when on the app keeps the phone awake
+const firm = (wait, now) => wait <= span() || wait <= (sleeps() ? now - deep < EVE ? EVE : 0 : store.can > 1 && trusts() ? EVE : REACH);
 const north = (() => { const y = new Date().getFullYear(), o = m => new Date(y, m, 1).getTimezoneOffset(); return o(0) > o(6); })();
 const shabbat = t => { const d = new Date(t), h = d.getHours(); return d.getDay() === 6 ? h < 17 : d.getDay() === 5 && h >= (north && d.getMonth() % 10 < 2 ? 18 : 21); };   // in winter it begins early
 const alive = () => !!ctx && ctx.state !== 'closed' && awake().some(q => !q.paused);
@@ -535,7 +536,7 @@ let asked0 = 0, trying = 0, tried0 = 0, tries0 = 0;               // the attempt
 function attempt(now, next, asleep) {                 // asleep: the phone has slept until this moment, so nobody is listening to anything
   if (trying) {
     const had = steady && mode === 'hold', no = !had && (denied > tries0 || now - trying > 2e4), left = !hid || taken && denied === tries0;
-    if (left || no || had && now - trying > 4e4) { if (no) { store.can = 0; save(); } trying = 0; if (mode === 'hold' && next && next.due - now > HOLD && next.due - now > reach()) share(now); }
+    if (left || no || had && now - trying > 4e4) { if (no) { store.can = 0; save(); } trying = 0; if (mode === 'hold' && next && next.due - now > span() && next.due - now > reach()) share(now); }
   } else if (asleep && hid && store.can < 2 && !store.way && mode === 'soft' && performance.now() - calm > 15e3 && now - asked0 > 2 * HOUR && !trial && !ring && !demo && next && now - tried0 > 2 * HOUR) { trying = tried0 = now; tries0 = denied; }
 }
 let proof = 0, proved = 0;                            // taking the sound in the background, long after the last hold, since;  when that last worked
@@ -551,8 +552,8 @@ function sound(now, wait) {
   if (mode === 'hold' && now - got > 500 && gone) {                             // another app or a call has taken it
     lost++; if (demo) { stopDemo(); rest = 0; return settle(); } if (!own) { taken = true; rest = 0; }
   }
-  if (mode === 'hold' && !own && !steady && now - got > 9e3) { taken = true; denied++; if (store.can && (proof || wait <= HOLD)) { store.can = 0; save(); } }   // the phone does not give it
-  const want = own || !taken && (still && mode === 'hold' || wait <= EARLY || tight && wait <= TIGHT || night && firm(wait, now) || sleeps() && wait <= HOLD && shabbat(now) || trying > 0 || wait <= reach() && (mode === 'hold' || !hid));
+  if (mode === 'hold' && !own && !steady && now - got > 9e3) { taken = true; denied++; if (store.can && (proof || wait <= span())) { store.can = 0; save(); } }   // the phone does not give it
+  const want = own || !taken && (still && mode === 'hold' || wait <= EARLY || tight && wait <= TIGHT || night && firm(wait, now) || sleeps() && wait <= span() && shabbat(now) || trying > 0 || wait <= reach() && (mode === 'hold' || !hid));
   if (want && (mode !== 'hold' || redo || gone && now - got > 1e3 || must && !flows(now) && now - got > 3e3 || !must && own && !steady && now - got > Math.min(6, tries) * 1e4)) { redo = false; take(now); }
   else if (!want && mode === 'hold') share(now);
   else if (!want && gone && now - asked > 2500) { asked = now; awake().forEach(q => play(q)); }   // stay awake; this does not touch other apps
@@ -677,12 +678,13 @@ function draw() {
     li.className = a.on ? '' : 'no'; li.querySelector('.switch').setAttribute('aria-checked', a.on);
   }
   hide('empty', store.alarms.length > 0);
-  const far0 = phoneOn(); hide('start', !nx || up || far0);
+  /* without internet Bark cannot ring: then only this app can */
+  const gone = !navigator.onLine || cut(), far0 = phoneOn() && !gone; hide('start', !nx || up || far0);
   const when = nx ? dayOf(nx.due) + ' ' + say(nx.due) : '', far = nx && nx.due - now > REACH, eve = nx && reminder(now) !== 'on' ? 'On ' + dayOf(nx.due - 864e5) + ', open this app once.' : '';
   put('status', demo && !anyOpen() ? 'Press volume up' : trial ? 'Test in ' + left(trial.due - now) : nx && far0 ? 'Ready ✓' : !nx || !up ? '' : far && store.way > 0 ? 'Next: ' + when : steady || mode === 'hold' ? 'Ready ✓' : 'Starting…');
-  put('note', trial ? 'Lock the phone now.' : nx && far0 ? 'Rings ' + when + '.\nEven if this app is closed.' : nx && up ? far && store.way > 0 ? eve : 'Rings ' + when + (far ? '.\nDon’t swipe the app away.\n' + eve : '.\nDon’t swipe the app away.')
+  put('note', trial ? 'Lock the phone now.' : nx && far0 ? 'Rings ' + when + '.\nEven if this app is closed.' : nx && up ? far && store.way > 0 ? eve : 'Rings ' + when + (gone && store.phone ? '.\nNo internet: don’t swipe this app away.\nTurn the volume up.' : far ? '.\nDon’t swipe the app away.\n' + eve : '.\nDon’t swipe the app away.')
     : osm && !installed && !framed ? 'First tap Share, then Add to Home Screen.' : nx ? (hint || (stuck(now) ? 'It did not start. Tap again.' : 'Tap it once.')) + '\nThen it rings ' + when + '.' : store.alarms.length ? 'All alarms are off.' : '');
-  put('napState', store.way ? 'Off' : cut() ? 'Off, no internet' : sleeps() ? 'On ✓' : 'Getting ready');
+  put('napState', store.way ? 'Off' : sleeps() ? 'On ✓' : cut() ? 'Off, no internet' : 'Getting ready');
   put('volumeState', demo ? 'Press volume up' : '');
   put('remindState', { off:'Off', wait:'Not finished', stop:'Stopped', on:'On ✓' }[reminder(now)]);
   if (!$('remind').hidden) drawRemind(now);
