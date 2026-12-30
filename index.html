@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Shabbat Alarm</title>
-<meta name="version" content="27">
+<meta name="version" content="28">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3b0c1d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -58,6 +58,7 @@ h1{font-size:21px;line-height:1.1}
 .rows #nap b::after{display:none}
 #wakeGet,#phoneGet{display:block;line-height:52px;text-align:center;text-decoration:none}
 #wakeGo,#phoneGo{margin-top:10px}
+#ownGet[hidden],#ownOff[hidden]{display:none}
 #wakeKey,#phoneKey{display:block;width:100%;box-sizing:border-box;margin-top:10px;min-height:44px;padding:0 14px;border:0;border-radius:12px;background:rgba(0,0,0,.25);color:inherit;font:inherit;font-size:16px}
 #wakeGet[hidden],#wakeKey[hidden],#phoneGet[hidden],#phoneKey[hidden]{display:none}
 .rows select{position:absolute;top:0;left:0;width:100%;height:100%;opacity:0;font-size:16px}
@@ -103,7 +104,7 @@ h3{font-size:14px;font-weight:500;color:var(--soft)}
 #testBig{font-size:19px;font-weight:600;color:var(--hot);font-variant-numeric:tabular-nums}
 #testSmall{font-size:14px;color:var(--soft);white-space:pre-line}
 .mid{margin-top:10px;text-align:center}
-#remindText,#wakeText,#phoneText{margin:4px 0 18px;font-size:15px;line-height:1.5;white-space:pre-line}
+#remindText,#wakeText,#phoneText,#ownText{margin:4px 0 18px;font-size:15px;line-height:1.5;white-space:pre-line}
 #heard{display:grid;grid-template-columns:1fr 1fr;grid-gap:10px;width:100%;margin-top:12px}
 #heard button{height:46px;border-radius:23px;background:var(--bg);font-weight:600}
 #heard #yes{background:var(--hot);color:var(--hotink)}
@@ -155,7 +156,7 @@ h3{font-size:14px;font-weight:500;color:var(--soft)}
 
 <div id="more" class="sheet" role="dialog" aria-modal="true" aria-labelledby="mh" hidden><div class="card" tabindex="-1">
   <header><h2 id="mh">More</h2><button class="done" type="button">Done</button></header>
-  <div class="rows"><button id="openPhone" type="button"><span>Ring when closed</span><b id="phoneState"></b></button><button id="volume" type="button"><span>Check volume</span><b id="volumeState"></b></button><button id="openRemind" type="button"><span>Friday reminder</span><b id="remindState"></b></button><button id="openTest" type="button"><span>Test</span><b id="testState"></b></button><button id="openWake" type="button"><span>Wake-up message</span><b id="wakeState"></b></button><p id="nap"><span>Sleep mode</span><b id="napState"></b></p></div>
+  <div class="rows"><button id="openPhone" type="button"><span>Ring when closed</span><b id="phoneState"></b></button><button id="openOwn" type="button"><span>Ring without internet</span><b id="ownState"></b></button><button id="volume" type="button"><span>Check volume</span><b id="volumeState"></b></button><button id="openRemind" type="button"><span>Friday reminder</span><b id="remindState"></b></button><button id="openTest" type="button"><span>Test</span><b id="testState"></b></button><button id="openWake" type="button"><span>Wake-up message</span><b id="wakeState"></b></button><p id="nap"><span>Sleep mode</span><b id="napState"></b></p></div>
   <p class="mid"><button id="version" class="small" type="button"></button></p>
 </div></div>
 
@@ -192,6 +193,13 @@ h3{font-size:14px;font-weight:500;color:var(--soft)}
   <button id="phoneGo" class="big" type="button"></button>
   <input id="phoneKey" type="password" placeholder="Or paste it here" aria-label="Key" autocomplete="off" autocapitalize="off" spellcheck="false">
   <p class="mid"><button id="phoneOff" class="small" type="button">Turn off</button></p>
+</div></div>
+
+<div id="own" class="sheet" role="dialog" aria-modal="true" aria-labelledby="oh" hidden><div class="card" tabindex="-1">
+  <header><h2 id="oh">Ring without internet</h2><button class="done" type="button">Done</button></header>
+  <p id="ownText"></p>
+  <button id="ownOpen" class="big" type="button">Open Shortcuts</button>
+  <p class="mid"><button id="ownGet" class="small" type="button"></button><button id="ownOff" class="small" type="button">Turn off</button></p>
 </div></div>
 
 <div id="pop" class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="popTitle" hidden><div class="card" tabindex="-1">
@@ -234,7 +242,7 @@ h3{font-size:14px;font-weight:500;color:var(--soft)}
    Never set navigator.mediaSession and never connect anything to ctx.destination while waiting: both bring a player. */
 const $ = id => document.getElementById(id);
 const VERSION = +document.querySelector('meta[name=version]').content;
-const NEWS = ['Simpler again'];
+const NEWS = ['Rings without internet, even when closed', 'Tap the button on the main screen, once'];
 const KEY = 'shabbat-alarm', BOX = 'shabbat-alarm-media-5';
 const MIN = 6e4, HOUR = 36e5;
 const LAST = 6e3, EARLY = 30e3, TIGHT = 20 * MIN, HOLD = 4 * HOUR, REACH = 26 * HOUR, DEEP = 2 * HOUR, ALONE = 6 * HOUR;   // see above
@@ -273,7 +281,8 @@ const inClock = !mine && (Array.isArray(had.mine) && had.mine.length > 0 || +had
 const DAYS3 = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'], KEYS = /^github_pat_\w{20,}$/;
 const store = { alarms:bring(had), armed:thing(had.armed), log:thing(had.log), result:thing(had.result), way:[1, 2].includes(had.way) ? had.way : 0, sure:had.sure === true, asked:had.asked || '', can:Math.min(2, +had.can || 0), route:ROUTES.includes(had.route) ? had.route : ROUTES[0], deaf:+had.deaf || 0, push:had.push && +had.push.at > 0 && typeof had.push.code === 'string' ? { at:+had.push.at, code:had.push.code } : null,
   gh:had.gh && typeof had.gh.key === 'string' && KEYS.test(had.gh.key) ? { key:had.gh.key, sent:String(had.gh.sent || ''), bad:+had.gh.bad || 0, off:!!had.gh.off } : null,
-  phone:had.phone && typeof had.phone.bark === 'string' ? { bark:had.phone.bark, key:String(had.phone.key || ''), jobs:had.phone.jobs || {}, bad:+had.phone.bad || 0, off:!!had.phone.off, looked:+had.phone.looked || 0, test:had.phone.v === 2 && had.phone.test || had.phone.test && { id:+had.phone.test.id || 0, due:0 } || null, heard:had.phone.v === 2 ? had.phone.heard : undefined, v:2 } : null };
+  phone:had.phone && typeof had.phone.bark === 'string' ? { bark:had.phone.bark, key:String(had.phone.key || ''), jobs:had.phone.jobs || {}, bad:+had.phone.bad || 0, off:!!had.phone.off, looked:+had.phone.looked || 0, test:had.phone.v === 2 && had.phone.test || had.phone.test && { id:+had.phone.test.id || 0, due:0 } || null, heard:had.phone.v === 2 ? had.phone.heard : undefined, v:2 } : null, own:{} };
+if (had.own && typeof had.own === 'object') for (const [k, o] of Object.entries(had.own)) if (+k > 0 && o && valid(o.time) && /^[0-6]{1,7}$/.test(o.days)) store.own[+k] = { time:o.time, days:o.days, sound:TONE[o.sound] ? o.sound : '' };
 let way0 = null;                                      // the last answer of phoneWay()
 const save = () => { way0 = null; write(KEY, store); };
 function bring(o) {                                   // the alarms of any version before
@@ -325,6 +334,16 @@ function repeat(days) {
   return !s ? 'Once' : s === '0123456' ? 'Every day' : s === '12345' ? 'Weekdays' : days.length === 1 ? 'Every ' + DAYS[days[0]] : days.map(d => DAYS[d].slice(0, 3)).join(', ');
 }
 
+/* ---------- rings by the iPhone itself ----------
+   store.own: { alarm id: { time, days, sound } } = what the user has put into the Shortcuts app, by his own word. The iPhone then plays the sound without this app, Bark
+   or internet, and nobody can ask it whether it did. So for such an alarm this app and Bark keep quiet, else two sounds would play at once. As soon as the alarm
+   here is not the same any more, they ring again, and the main screen says what to change there. */
+const phoneDoes = a => { const o = store.own[a.id]; return !!o && a.on && o.time === a.time && o.days === a.days.join(''); };
+const owe = () => {                                   // what is wrong in Shortcuts: { id, kind }
+  for (const k of Object.keys(store.own)) { const o = store.own[k], a = store.alarms.find(a => a.id === +k); if (!a || !a.on || !a.days.length) return { id:+k, kind:'gone' }; if (!phoneDoes(a)) return { id:+k, kind:'time' }; if (o.sound !== a.sound) return { id:+k, kind:'sound' }; }
+  return null;
+};
+
 /* ---------- what rings next ---------- */
 const SPARE = 45e3; let guard = null;                 // the ring that Bark takes over: { due, at, ok: 0 asking, 1 the job is there, -1 no internet or no job }
 const opened = Date.now(), since = {};                // per alarm: times up to here are dealt with
@@ -335,8 +354,8 @@ function dueOf(a, now) {
   const from = Math.max(since[a.id] || opened, now - late());
   return a.days.length ? upcoming(a.time, a.days, new Date(from)) : a.at > from ? a.at : 0;
 }
-function agenda(now) {                                // coming rings, soonest first, one per moment
-  const l = store.alarms.filter(a => a.on).map(a => ({ id:a.id, due:dueOf(a, now), sound:a.sound, len:a.len })).filter(e => e.due);
+function agenda(now, whole) {                         // coming rings, soonest first, one per moment. whole: with the ones that the iPhone rings itself
+  const all = store.alarms.filter(a => a.on), at = l => l.map(a => ({ id:a.id, due:dueOf(a, now), sound:a.sound, len:a.len })).filter(e => e.due), self = at(all.filter(phoneDoes)), l = whole ? at(all) : at(all.filter(a => !phoneDoes(a))).filter(e => !self.some(o => o.due === e.due));
   if (trial) l.push(trial);
   if (guard) for (const e of l) if (!e.trial && e.due === guard.due) { e.base = e.due; e.due = guard.ok < 0 ? e.due : guard.ok ? e.due + SPARE : Math.max(e.due, guard.at + 8e3); }
   l.sort((x, y) => x.due - y.due);
@@ -669,7 +688,7 @@ const put = (id, t) => { const e = $(id); if (e.textContent !== t) e.textContent
 const hide = (id, h) => { const e = $(id); if (e.hidden !== h) e.hidden = h; };
 const fine = now => armed && !stuck(now) && !(store.way > 0 && taken);        // it waits as it should; if not, the next tap starts it again
 function draw() {
-  const now = Date.now(), nx = agenda(now).find(e => !e.trial), up = fine(now) && !(dead && now - dead > 3e3);
+  const now = Date.now(), up = fine(now) && !(dead && now - dead > 3e3), mineNext = agenda(now).find(e => !e.trial), first = agenda(now, true).find(e => !e.trial);
   for (const li of $('alarms').children) {
     const a = store.alarms.find(x => x.id === +li.dataset.id); if (!a) continue;
     clock(li.querySelector('.t'), dateOf(a.time));
@@ -679,10 +698,11 @@ function draw() {
   }
   hide('empty', store.alarms.length > 0);
   /* without internet Bark cannot ring: then only this app can */
-  const gone = !navigator.onLine || cut(), far0 = phoneOn() && !gone; hide('start', !nx || up || far0);
+  const gone = !navigator.onLine || cut(), far0 = phoneOn() && !gone; hide('start', !mineNext || up || far0);
+  const byOwn = !!first && (!mineNext || up || far0) && phoneDoes(store.alarms.find(a => a.id === first.id) || {}), nx = byOwn ? first : mineNext;
   const when = nx ? dayOf(nx.due) + ' ' + say(nx.due) : '', far = nx && nx.due - now > REACH, eve = nx && reminder(now) !== 'on' ? 'On ' + dayOf(nx.due - 864e5) + ', open this app once.' : '';
-  put('status', demo && !anyOpen() ? 'Press volume up' : trial ? 'Test in ' + left(trial.due - now) : nx && far0 ? 'Ready ✓' : !nx || !up ? '' : far && store.way > 0 ? 'Next: ' + when : steady || mode === 'hold' ? 'Ready ✓' : 'Starting…');
-  put('note', trial ? 'Lock the phone now.' : nx && far0 ? 'Rings ' + when + '.\nEven if this app is closed.' : nx && up ? far && store.way > 0 ? eve : 'Rings ' + when + (gone && store.phone ? '.\nNo internet: don’t swipe this app away.\nTurn the volume up.' : far ? '.\nDon’t swipe the app away.\n' + eve : '.\nDon’t swipe the app away.')
+  put('status', demo && !anyOpen() ? 'Press volume up' : trial ? 'Test in ' + left(trial.due - now) : nx && (far0 || byOwn) ? 'Ready ✓' : !nx || !up ? '' : far && store.way > 0 ? 'Next: ' + when : steady || mode === 'hold' ? 'Ready ✓' : 'Starting…');
+  put('note', trial ? 'Lock the phone now.' : byOwn ? 'Rings ' + when + '.\nEven without internet.' : nx && far0 ? 'Rings ' + when + '.\nEven if this app is closed.' : nx && up ? far && store.way > 0 ? eve : 'Rings ' + when + (gone && store.phone ? '.\nNo internet: don’t swipe this app away.\nTurn the volume up.' : far ? '.\nDon’t swipe the app away.\n' + eve : '.\nDon’t swipe the app away.')
     : osm && !installed && !framed ? 'First tap Share, then Add to Home Screen.' : nx ? (hint || (stuck(now) ? 'It did not start. Tap again.' : 'Tap it once.')) + '\nThen it rings ' + when + '.' : store.alarms.length ? 'All alarms are off.' : '');
   put('napState', store.way ? 'Off' : sleeps() ? 'On ✓' : cut() ? 'Off, no internet' : 'Getting ready');
   put('volumeState', demo ? 'Press volume up' : '');
@@ -694,12 +714,13 @@ function draw() {
   const g = store.log, show = g && !shut && now - g.due < 36 * HOUR;
   hide('last', !show);
   if (show) put('last', g.ok ? 'Rang ' + say(g.from) + ' ✓  ' + (g.byHand ? 'You stopped it.' : 'Stopped by itself after ' + secs(Math.round((g.to - g.from) / 1000)) + '.') : 'Missed ' + say(g.due));
-  const lack = !nx || trial || ring || !far0 && !up ? '' : fixes(); hide('fix', !lack); if (lack) put('fix', lack);
+  const lack = trial || ring ? '' : owe() ? 'Change it in Shortcuts too' : !mineNext || !far0 && !up ? '' : fixes(); hide('fix', !lack); if (lack) put('fix', lack);
   hide('old', !(osm && OS < 18)); if (osm) put('old', 'iPhone software ' + osm[1] + '.' + osm[2] + ' is old. Tap here.');
   put('version', now - toldAt < 5e3 ? told : 'Version ' + VERSION + ' ✓  Updated ' + new Date(mark.at).toLocaleDateString([], { month:'short', day:'numeric' }) + ', ' + say(mark.at));
   hide('ring', !ring);
   if (ring) { clock($('ringTime'), new Date(now)); put('ringNote', 'Stops by itself in ' + left(ring.end - now)); }
   if (!$('sounds').hidden) for (const b of $('list').querySelectorAll('button')) b.setAttribute('aria-checked', b.dataset.s === draft.sound);
+  put('ownState', owe() ? 'Change it' : !Object.keys(store.own).length ? 'Set up' : 'On ✓'); if (!$('own').hidden) drawOwn();
   if (!$('tests').hidden) drawTest(now);
   if (missed && !ring && $('pop').hidden) {
     const m = missed, why = !m.trial && phoneOn() ? 'The ring did not go out.\nTap More, Ring when closed, Test ring.' : m.closed ? 'The app was closed.\nLeave it open. Don’t swipe it away.' : m.from ? 'iPhone did not let it play.\n' : 'iPhone stopped the app at ' + say(m.gone) + '.\n'; missed = null;
@@ -714,7 +735,7 @@ function list() {
 }
 
 /* ---------- sheets ---------- */
-const SHEETS = ['edit', 'more', 'tests', 'sounds', 'remind', 'wake', 'phone', 'pop'];
+const SHEETS = ['edit', 'more', 'tests', 'sounds', 'remind', 'wake', 'phone', 'own', 'pop'];
 const anyOpen = () => SHEETS.some(s => !$(s).hidden);
 let back = null, yes = null;
 function open(id) { if (!anyOpen()) back = document.activeElement; $(id).hidden = false; const c = $(id).firstElementChild; c.scrollTop = 0; c.focus({ preventScroll:true }); $('home').inert = true; }
@@ -815,7 +836,7 @@ const HUB = 'https://api.github.com/repos/LeonJ2/shabbat-alarm/actions/variables
 $('wakeGet').href = 'https://github.com/settings/personal-access-tokens/new?name=Shabbat+Alarm&description=Alarm+times+for+the+wake-up+message&target_name=LeonJ2&expires_in=none&actions_variables=write';
 let telling = false, tellAt = 0;
 function times(now) {                                 // what GitHub has to know
-  const weekly = {}, once = []; if (!store.gh.off) for (const a of store.alarms) if (a.on) { for (const d of a.days) (weekly[DAYS3[d]] = weekly[DAYS3[d]] || []).push(a.time); if (!a.days.length && a.at > now) once.push(+a.at); }
+  const weekly = {}, once = []; if (!store.gh.off) for (const a of store.alarms) if (a.on && !phoneDoes(a)) { for (const d of a.days) (weekly[DAYS3[d]] = weekly[DAYS3[d]] || []).push(a.time); if (!a.days.length && a.at > now) once.push(+a.at); }
   const w = {}; for (const d of DAYS3) if (weekly[d]) w[d] = [...new Set(weekly[d])].sort();
   const p = store.phone, t = p && p.test, l = store.log;      // how it stands, no times: `wake.js check` prints this, so that a wrong setup can be found from afar
   const how = store.gh.off ? undefined : [VERSION, phoneWay().replace(' ✓', ''), !t || !t.sent ? 'no' : t.sent < 0 ? 'refused' : p.heard === undefined ? 'sent' : p.heard ? 'heard' : 'not heard', !l ? 'none' : l.ok ? l.bark ? 'Bark rang' : 'the app rang' : l.closed ? 'missed, the app was closed' : 'missed'];
@@ -865,8 +886,8 @@ const phoneWay = () => { const n = Date.now(); if (!way0 || Math.abs(n - way0.at
 const way1 = () => { const p = store.phone; return !p || p.off ? 'Off' : !p.key ? 'Not finished' : p.bad ? 'Stopped' : dirty(p) ? 'Saving…' : 'On ✓'; };
 const dirty = p => wanted(Date.now()).some(w => (p.jobs[w.id] || {}).sig !== w.sig) || Object.keys(p.jobs).some(k => !store.alarms.some(a => a.id === +k));     // something is not saved there yet, or a deleted alarm still is
 const phoneOn = () => phoneWay() === 'On ✓';
-const fixes = () => { const w = phoneWay(), p = store.phone; return w === 'Off' ? 'Make it ring when closed' : w === 'Not finished' ? 'Finish the setup' : w === 'Stopped' ? 'Fix the setup' : w === 'On ✓' && p.heard !== true ? 'Test it once' : ''; };
-$('fix').addEventListener('click', () => { open('phone'); draw(); });
+const fixes = () => { const w = phoneWay(), p = store.phone; return w === 'Off' ? 'Make it ring when closed' : w === 'Not finished' ? 'Finish the setup' : w === 'Stopped' ? 'Fix the setup' : w === 'On ✓' && p.heard !== true ? 'Test it once' : w === 'On ✓' && !Object.keys(store.own).length && store.alarms.some(a => a.on && a.days.length) ? 'Make it ring without internet' : ''; };
+$('fix').addEventListener('click', () => { open(owe() || /without/.test(fixes()) ? 'own' : 'phone'); draw(); });
 const jobAt = (due, id) => { const p = store.phone, hit = store.alarms.find(a => a.id === id && p.jobs[a.id] || p.jobs[a.id] && a.time === hhmm(due) && (!a.days.length || a.days.includes(new Date(due).getDay()))); return hit && (p.jobs[hit.id].sig || '').length > 3 ? p.jobs[hit.id].id : 0; };
 const two = n => (n < 10 ? '0' : '') + n, hhmm = t => { const d = new Date(t); return two(d.getHours()) + ':' + two(d.getMinutes()); };
 function jobOf(name, sound, at, days) {                // at: a moment, for once;  days: every week
@@ -877,10 +898,10 @@ function jobOf(name, sound, at, days) {                // at: a moment, for once
       hours:[d.getHours()], minutes:[d.getMinutes()], mdays:days ? [-1] : [d.getDate()], months:days ? [-1] : [d.getMonth() + 1], wdays:days || [-1] } };
 }
 function wanted(now) {                                 // what the timer service has to know. sig '': off
-  const p = store.phone, used = new Set(), l = [];
+  const p = store.phone, used = new Set(), l = []; for (const a of store.alarms) if (phoneDoes(a)) a.days.forEach(d => used.add(d + a.time));
   for (const a of store.alarms) {
     let sig = '', due = 0;
-    if (a.on && !p.off) {
+    if (a.on && !p.off && !phoneDoes(a)) {
       const [h, m] = a.time.split(':').map(Number), t = new Date(2026, 0, 3, h, m), days = a.days.filter(d => !used.has(d + a.time));        // two alarms at the same minute ring once
       if (a.days.length) { days.forEach(d => used.add(d + a.time)); if (days.length) sig = JSON.stringify(jobOf(a.id, a.sound, +t, days)); }
       else if (a.at > now - 5 * MIN) { const k = new Date(a.at).getDay() + a.time; if (!used.has(k)) { sig = JSON.stringify(jobOf(a.id, a.sound, a.at)); due = a.at; } }
@@ -977,6 +998,36 @@ function usePhone(text) {
 }
 $('phoneGet').href = 'https://console.cron-job.org/signup';
 $('openPhone').addEventListener('click', () => { close('more'); open('phone'); draw(); });
+
+/* ---------- ring without internet: the Shortcuts app ---------- */
+const slot = (time, days) => say(dateOf(time)) + ', ' + (days.length === 7 ? 'Daily' : 'Weekly, ' + [...days].map(d => DAYS[d]).join(', '));
+function ownStep() {                                  // the next thing to do: first what is wrong, then an alarm that is not there yet
+  const w = owe(); if (w) return w; const a = store.alarms.find(a => a.on && a.days.length && !store.own[a.id]); return a ? { id:a.id, kind:'new' } : null;
+}
+function drawOwn() {
+  const w = ownStep(), a = w && store.alarms.find(a => a.id === w.id), o = w && store.own[w.id], l = store.alarms.filter(phoneDoes), ok = l.length ? 'Set ✓\n' + l.map(a => say(dateOf(a.time)) + ', ' + repeat(a.days)).join('\n') + '\n\n' : '';
+  put('ownText', !w ? (ok ? ok + 'Your iPhone rings by itself. No internet, no open app.\nThis app and Bark keep quiet, so you hear one ring.' : 'First make an alarm that repeats.')
+    : w.kind === 'gone' ? 'You turned off ' + say(dateOf(o.time)) + ' here.\nIt still rings in Shortcuts.\n\nIn Automation, delete ' + say(dateOf(o.time)) + '.'
+    : w.kind === 'time' ? 'You changed this alarm.\n\n1. In Automation, tap ' + say(dateOf(o.time)) + ', then the time.\n2. Set ' + slot(a.time, a.days.join('')) + '.'
+    : w.kind === 'sound' ? 'New sound: ' + TONE[a.sound].name + '\n\n1. Tap Get the sound, below.\n2. In Automation, tap ' + say(dateOf(a.time)) + ' and choose it.'
+    : ok + '1. Tap Automation, +, Time of Day.\n2. Set ' + slot(a.time, a.days.join('')) + '.\n3. Tap Run Immediately, Next, Shabbat Alarm.\n\nOnly once. Then it rings every week by itself.');
+  hide('ownGet', !w || w.kind === 'gone' || w.kind === 'time'); put('ownGet', w && w.kind === 'new' ? 'No sound there yet? Get it' : 'Get the sound'); hide('ownOpen', !w); hide('ownOff', !Object.keys(store.own).length);
+}
+$('openOwn').addEventListener('click', () => { close('more'); open('own'); draw(); });
+let asking = null;                                    // Shortcuts is open for this step. When the user comes back, one question is enough
+$('ownOpen').addEventListener('click', () => { asking = ownStep(); location.href = 'shortcuts://'; });
+document.addEventListener('visibilitychange', () => { if (document.hidden || !asking) return; const w = ownStep(), q = asking; asking = null;
+  if (!w || w.id !== q.id || w.kind !== q.kind || ring) return; const a = store.alarms.find(a => a.id === w.id), t = say(dateOf(w.kind === 'gone' ? store.own[w.id].time : a.time)), key = JSON.stringify(a && [a.time, a.days, a.sound]);
+  pop(w.kind === 'gone' ? 'Did you delete ' + t + '?' : w.kind === 'sound' ? 'Did you choose the new sound?' : 'Did you set ' + t + '?', '', [], 'Yes', 'Not yet', () => { const b = store.alarms.find(a => a.id === w.id); if (JSON.stringify(b && [b.time, b.days, b.sound]) === key) settled(w); }); });
+$('ownGet').addEventListener('click', () => {         // in Safari: a Home Screen app cannot save the file
+  const w = ownStep(), a = w && store.alarms.find(a => a.id === w.id), u = new URL('get/', location.href); u.search = '?check&s=' + (a ? a.sound : ''); u.hash = '';
+  if (navigator.standalone && u.protocol === 'https:') location.href = 'x-safari-' + u.href; else window.open(u.href, '_blank', 'noopener');
+});
+function settled(w) {
+  const a = store.alarms.find(a => a.id === w.id);
+  if (w.kind === 'gone') delete store.own[w.id]; else store.own[w.id] = { time:a.time, days:a.days.join(''), sound:a.sound }; change(); draw();
+}
+$('ownOff').addEventListener('click', () => pop('Turn it off?', 'Also delete the alarms in Shortcuts, under Automation. Else they still ring.', [], 'Turn off', 'Cancel', () => { store.own = {}; change(); draw(); }));
 $('phoneGo').addEventListener('click', async () => {
   const p = store.phone, w = phoneWay();
   if (w === 'On ✓') { const t = p.test; if (t && t.sent === 1 && p.heard === undefined) { p.heard = true; save(); return draw(); } return ringTest(); }

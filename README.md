@@ -52,3 +52,9 @@ The group "Famous old songs" holds own arrangements of old tunes that are free t
 
 iPhone lets no web app ring while it is closed. So the free app [Bark](https://github.com/Finb/Bark) rings, with a critical alert: loud, also on silent, 30 seconds, with the sounds in `rings/` (the sounds of the app, made louder, as `.caf`).
 [cron-job.org](https://cron-job.org) calls it at the exact minute. The app writes one job per alarm there with the user's own key, which stays on the phone. This app is the reserve: when the ring did not go out, or without internet, it rings by itself.
+
+## Ring without internet
+
+`get/` holds one ready shortcut for each sound, and a page to get it. The user adds it to the iPhone's Shortcuts app and gives it a time there (Automation, Time of Day, Run Immediately). It sets the volume to full and plays the sound that is inside it. It rang on an iPhone with software 18 without internet.
+No app may change that time, so the app remembers what the user has set there (`store.own`), keeps itself and Bark quiet for those alarms, and says what to change when an alarm is edited.
+`tools/shortcut.py <id> <sound file> <output>` builds one. iPhone only accepts signed ones: these were signed by sign.shortcuty.app and compared with the original afterwards.
