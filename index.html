@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Shabbat Alarm</title>
-<meta name="version" content="25">
+<meta name="version" content="26">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#3b0c1d">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -155,7 +155,7 @@ h3{font-size:14px;font-weight:500;color:var(--soft)}
 
 <div id="more" class="sheet" role="dialog" aria-modal="true" aria-labelledby="mh" hidden><div class="card" tabindex="-1">
   <header><h2 id="mh">More</h2><button class="done" type="button">Done</button></header>
-  <div class="rows"><button id="openPhone" type="button"><span>Ring when closed</span><b id="phoneState"></b></button><button id="volume" type="button"><span>Check volume</span><b id="volumeState"></b></button><button id="openRemind" type="button"><span>Friday reminder</span><b id="remindState"></b></button><button id="openTest" type="button"><span>Test</span><b id="testState"></b></button><button id="openWake" type="button"><span>Wake-up message</span><b id="wakeState"></b></button><p id="nap"><span>Sleep mode</span><b id="napState"></b></p></div>
+  <div class="rows"><button id="openPhone" type="button"><span>Ring when closed</span><b id="phoneState"></b></button><button id="openNoNet" type="button"><span>Ring without internet</span><b>Set up</b></button><button id="volume" type="button"><span>Check volume</span><b id="volumeState"></b></button><button id="openRemind" type="button"><span>Friday reminder</span><b id="remindState"></b></button><button id="openTest" type="button"><span>Test</span><b id="testState"></b></button><button id="openWake" type="button"><span>Wake-up message</span><b id="wakeState"></b></button><p id="nap"><span>Sleep mode</span><b id="napState"></b></p></div>
   <p class="mid"><button id="version" class="small" type="button"></button></p>
 </div></div>
 
@@ -234,7 +234,7 @@ h3{font-size:14px;font-weight:500;color:var(--soft)}
    Never set navigator.mediaSession and never connect anything to ctx.destination while waiting: both bring a player. */
 const $ = id => document.getElementById(id);
 const VERSION = +document.querySelector('meta[name=version]').content;
-const NEWS = ['Less battery without internet', 'Tells you when there is no internet'];
+const NEWS = ['New: ring without internet, even when closed', 'Set it up in More'];
 const KEY = 'shabbat-alarm', BOX = 'shabbat-alarm-media-5';
 const MIN = 6e4, HOUR = 36e5;
 const LAST = 6e3, EARLY = 30e3, TIGHT = 20 * MIN, HOLD = 4 * HOUR, REACH = 26 * HOUR, DEEP = 2 * HOUR, ALONE = 6 * HOUR;   // see above
@@ -977,6 +977,10 @@ function usePhone(text) {
 }
 $('phoneGet').href = 'https://console.cron-job.org/signup';
 $('openPhone').addEventListener('click', () => { close('more'); open('phone'); draw(); });
+$('openNoNet').addEventListener('click', () => {      // the page for the Shortcuts app, with the weekly alarms filled in. It must open in Safari: a Home Screen app cannot save the file
+  const a = store.alarms.filter(a => a.on && a.days.length).map(a => [a.sound, a.time.replace(':', ''), a.days.join('')].join('-')).join('_'), u = new URL('offline/', location.href); u.search = '?check&a=' + a; u.hash = '';
+  if (navigator.standalone && u.protocol === 'https:') location.href = 'x-safari-' + u.href; else window.open(u.href, '_blank', 'noopener');
+});
 $('phoneGo').addEventListener('click', async () => {
   const p = store.phone, w = phoneWay();
   if (w === 'On ✓') { const t = p.test; if (t && t.sent === 1 && p.heard === undefined) { p.heard = true; save(); return draw(); } return ringTest(); }
